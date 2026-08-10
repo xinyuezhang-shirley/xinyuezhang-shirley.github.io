@@ -172,7 +172,7 @@ export async function askShirleyWithOpenAI(args: {
     body: JSON.stringify({
       model: args.model,
       temperature: 0.8,
-      max_output_tokens: 280,
+      max_output_tokens: 900,
       input,
       text: {
         format: {

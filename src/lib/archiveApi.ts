@@ -28,6 +28,20 @@ export type PublicThought = {
   visibility: string;
   created_at: number;
   pinned?: boolean;
+  author_kind?: "shirley" | "visitor";
+  display_name?: string | null;
+};
+
+export type DeskAudienceFilter = "all" | "shirley" | "visitors";
+
+export type VisitorThoughtQueueItem = {
+  id: string;
+  content: string;
+  display_name: string | null;
+  moderation_status: "pending" | "approved" | "rejected";
+  moderation_reason: string | null;
+  created_at: number;
+  moderated_at: number | null;
 };
 
 export type OwnerThought = PublicThought & {
@@ -45,6 +59,7 @@ export type OwnerThought = PublicThought & {
   tags?: string[];
   updated_at?: number;
   behavior_json?: string | null;
+  intake_source?: string | null;
 };
 
 export type WritingIndexItem = {
@@ -104,24 +119,75 @@ export function markThoughtEncountered(id: string) {
 export async function fetchPublicThoughts(opts?: {
   limit?: number;
   context?: string;
+  filter?: DeskAudienceFilter;
 }): Promise<PublicThought[]> {
   const base = askShirleyEndpointBase();
   if (!base) return [];
   const exclude = getEncounteredThoughtIds();
   const params = new URLSearchParams();
   params.set("limit", String(opts?.limit ?? 5));
+  if (opts?.filter) params.set("filter", opts.filter);
   if (opts?.context) params.set("context", opts.context);
-  if (exclude.length) params.set("exclude", exclude.join(","));
+  // Encounter exclusion applies to Shirley scraps (all/shirley); skip for visitors-only.
+  if (
+    exclude.length &&
+    (!opts?.filter || opts.filter === "all" || opts.filter === "shirley")
+  ) {
+    params.set("exclude", exclude.join(","));
+  }
   try {
     const res = await fetch(`${base}/api/thoughts/public?${params}`, {
       mode: "cors",
     });
     if (!res.ok) return [];
     const data = (await res.json()) as { items: PublicThought[] };
-    return data.items || [];
+    return (data.items || []).map((item) => ({
+      ...item,
+      author_kind: item.author_kind || "shirley",
+      title: item.title ?? null,
+      type: item.type || (item.author_kind === "visitor" ? "visitor" : "fragment"),
+      visibility: item.visibility || "public",
+    }));
   } catch {
     return [];
   }
+}
+
+export async function submitVisitorThought(body: {
+  content: string;
+  displayName?: string;
+}) {
+  return archiveFetch<{ ok: boolean; id: string; status: string }>(
+    "/api/thoughts/visitor",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export async function listOwnerVisitorThoughts(
+  status: "pending" | "approved" | "rejected" | "all" = "pending",
+) {
+  return archiveFetch<{ items: VisitorThoughtQueueItem[] }>(
+    `/api/owner/visitor-thoughts?status=${encodeURIComponent(status)}`,
+  );
+}
+
+export async function moderateVisitorThought(
+  id: string,
+  action: "approve" | "reject",
+  reason?: string,
+) {
+  return archiveFetch<{ ok: boolean; thought: VisitorThoughtQueueItem }>(
+    `/api/owner/visitor-thoughts/${encodeURIComponent(id)}/${action}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+  );
 }
 
 export async function reportThoughtEncounter(id: string) {

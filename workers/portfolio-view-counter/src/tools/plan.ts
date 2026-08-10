@@ -245,6 +245,8 @@ export async function runToolPlan(args: {
   searchProvider?: string;
   privateMedia?: R2Bucket;
   publicMedia?: R2Bucket;
+  connectorsEnabled?: string;
+  connectorFilesystemAllowlistPaths?: string;
 }): Promise<{ results: ToolResult[]; promptBlock: string; citations: Array<{ title: string; url: string }> }> {
   const results: ToolResult[] = [];
   const citations: Array<{ title: string; url: string }> = [];
@@ -261,6 +263,8 @@ export async function runToolPlan(args: {
       confirmed: plan.confirmed,
       privateMedia: args.privateMedia,
       publicMedia: args.publicMedia,
+      connectorsEnabled: args.connectorsEnabled,
+      connectorFilesystemAllowlistPaths: args.connectorFilesystemAllowlistPaths,
     });
     results.push(result);
 

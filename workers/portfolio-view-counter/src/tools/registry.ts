@@ -36,6 +36,8 @@ import {
   unpublishWriting,
   linkThoughtToWriting,
 } from "../archive/writing";
+import { getConnector } from "../connectors/registry";
+import { searchConnectorDocuments } from "../connectors/documents";
 
 export type ToolRole = OwnerRole;
 
@@ -61,6 +63,9 @@ export type ToolContext = {
   confirmed?: boolean;
   privateMedia?: R2Bucket;
   publicMedia?: R2Bucket;
+  /** Comma-separated enabled connector names (default deny). */
+  connectorsEnabled?: string;
+  connectorFilesystemAllowlistPaths?: string;
 };
 
 export type ToolResult = {
@@ -247,6 +252,19 @@ export const TOOL_REGISTRY = {
     name: "search_conversations",
     description: "Search prior owner conversation summaries.",
     inputSchema: searchInput,
+    allowedRoles: ["owner"] as ToolRole[],
+    requiresConfirmation: false,
+    timeoutMs: 5_000,
+    privacy: "owner-private" as const,
+  },
+  search_connector_documents: {
+    name: "search_connector_documents",
+    description: "Search pre-indexed documents from an enabled read-only connector.",
+    inputSchema: z.object({
+      connector: z.string().min(1).max(64),
+      query: z.string().min(1).max(200),
+      limit: z.number().int().min(1).max(20).optional(),
+    }),
     allowedRoles: ["owner"] as ToolRole[],
     requiresConfirmation: false,
     timeoutMs: 5_000,
@@ -800,6 +818,35 @@ export async function executeTool(
         );
         break;
       }
+      case "search_connector_documents": {
+        requireOwner(ctx);
+        const connectorName = String(args.connector);
+        const connector = getConnector(
+          {
+            CONNECTORS_ENABLED: ctx.connectorsEnabled,
+            CONNECTOR_FILESYSTEM_ALLOWLIST_PATHS: ctx.connectorFilesystemAllowlistPaths,
+          },
+          connectorName,
+        );
+        if (!connector) {
+          throw new Error("connector_not_found");
+        }
+        if (!connector.enabled) {
+          data = { connector: connectorName, enabled: false, documents: [] };
+          break;
+        }
+        data = {
+          connector: connectorName,
+          enabled: true,
+          documents: await searchConnectorDocuments(
+            ctx.db,
+            connectorName,
+            String(args.query),
+            typeof args.limit === "number" ? args.limit : 8,
+          ),
+        };
+        break;
+      }
       case "get_conversation_summary": {
         const userId = requireOwner(ctx);
         data = await conversations.getConversationForOwner(ctx.db, userId, String(args.id));
@@ -988,6 +1035,7 @@ export async function executeTool(
           tags: args.tags as string[] | undefined,
           perVisitorOnce: args.perVisitorOnce as boolean | undefined,
           conversationId: ctx.conversationId,
+          intakeSource: "chat",
         });
         break;
       }

@@ -9,6 +9,8 @@ import {
 } from "./analytics/routes";
 import { handleContentRoutes } from "./content/routes";
 import { handleArchiveRoutes } from "./archive/routes";
+import { handleSiriThoughtsApi } from "./archive/siriApi";
+import { handleConnectorRoutes } from "./connectors/routes";
 
 export interface Env {
   DB: D1Database;
@@ -27,6 +29,14 @@ export interface Env {
   SEARCH_PROVIDER?: string;
   PRIVATE_MEDIA?: R2Bucket;
   PUBLIC_MEDIA?: R2Bucket;
+  /** Bearer token for Siri / Shortcuts thoughts API (secret). */
+  THOUGHTS_API_TOKEN?: string;
+  /** Optional comma-separated tokens for rotation. */
+  THOUGHTS_API_TOKENS?: string;
+  /** Comma-separated connector names enabled for owner read-only search (default: none). */
+  CONNECTORS_ENABLED?: string;
+  /** Comma-separated allowlisted paths for filesystem_allowlist companion indexing. */
+  CONNECTOR_FILESYSTEM_ALLOWLIST_PATHS?: string;
 }
 
 type StatsRow = { total: number; last_notified: number };
@@ -156,6 +166,18 @@ export default {
         return await handleDevStatus(request, env);
       }
 
+      // Bearer Thoughts API (Siri Shortcuts) — no browser Origin required.
+      if (
+        url.pathname === "/api/thoughts" ||
+        (/^\/api\/thoughts\/[^/]+$/.test(url.pathname) &&
+          !url.pathname.endsWith("/public") &&
+          !url.pathname.endsWith("/encounter") &&
+          !url.pathname.endsWith("/visitor"))
+      ) {
+        const siri = await handleSiriThoughtsApi(request, env, json, url.pathname);
+        if (siri) return siri;
+      }
+
       // Public CMS / archive reads may arrive without Origin (img tags / curl).
       if (
         url.pathname.startsWith("/api/media/public/") ||
@@ -181,6 +203,9 @@ export default {
 
       const ownerData = await handleOwnerDataRoutes(request, env, json, url.pathname);
       if (ownerData) return ownerData;
+
+      const connectors = await handleConnectorRoutes(request, env, json, url.pathname);
+      if (connectors) return connectors;
 
       const ownerAnalytics = await handleOwnerAnalyticsRoutes(
         request,

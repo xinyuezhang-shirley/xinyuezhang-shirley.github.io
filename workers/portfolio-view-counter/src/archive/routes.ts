@@ -36,6 +36,15 @@ import {
   unpublishWriting,
   updateWriting,
 } from "./writing";
+import {
+  createVisitorThought,
+  hashVisitorRequestMeta,
+  listOwnerVisitorQueue,
+  listPublicDeskItems,
+  moderateVisitorThought,
+  type DeskFilter,
+  type ModerationStatus,
+} from "./visitorThoughts";
 
 export type ArchiveEnv = {
   DB: D1Database;
@@ -89,6 +98,24 @@ export async function handleArchiveRoutes(
 
   // —— Public thoughts ——
   if (pathname === "/api/thoughts/public" && request.method === "GET") {
+    const filterParam = url.searchParams.get("filter");
+    if (filterParam === "all" || filterParam === "shirley" || filterParam === "visitors") {
+      const limit = Number(url.searchParams.get("limit") || "50");
+      const exclude = (url.searchParams.get("exclude") || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 80);
+      const items = await listPublicDeskItems(env.DB, {
+        filter: filterParam as DeskFilter,
+        limit: Number.isFinite(limit) ? limit : 50,
+        excludeIds: exclude,
+      });
+      return json({ items }, 200, origin, allowed, {
+        "Cache-Control": "public, max-age=30",
+      });
+    }
+
     const limit = Number(url.searchParams.get("limit") || "5");
     const context = url.searchParams.get("context");
     const exclude = (url.searchParams.get("exclude") || "")
@@ -104,6 +131,42 @@ export async function handleArchiveRoutes(
     return json({ items }, 200, origin, allowed, {
       "Cache-Control": "public, max-age=30",
     });
+  }
+
+  if (pathname === "/api/thoughts/visitor" && request.method === "POST") {
+    if (
+      !(await allowRequest(env, request, {
+        prefix: "vthpost",
+        max: 5,
+        windowMs: 3_600_000,
+      }))
+    ) {
+      return json({ error: "rate_limit" }, 429, origin, allowed);
+    }
+    let body: { content?: string; displayName?: string } = {};
+    try {
+      body = (await request.json()) as { content?: string; displayName?: string };
+    } catch {
+      return json({ error: "invalid_json" }, 400, origin, allowed);
+    }
+    if (typeof body.content !== "string") {
+      return json({ error: "content_required" }, 400, origin, allowed);
+    }
+    try {
+      const meta = await hashVisitorRequestMeta(request);
+      const result = await createVisitorThought(env.DB, {
+        content: body.content,
+        displayName: body.displayName,
+        ipHash: meta.ipHash,
+        uaHash: meta.uaHash,
+      });
+      return json({ ok: true, id: result.id, status: result.status }, 201, origin, allowed, {
+        "Cache-Control": "no-store",
+      });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "create_failed";
+      return json({ error: code }, 400, origin, allowed);
+    }
   }
 
   if (pathname === "/api/thoughts/encounter" && request.method === "POST") {
@@ -151,6 +214,54 @@ export async function handleArchiveRoutes(
   }
 
   if (!pathname.startsWith("/api/owner/")) return null;
+
+  // —— Owner visitor-thought moderation ——
+  if (pathname === "/api/owner/visitor-thoughts" && request.method === "GET") {
+    const gate = await requireOwner(env, request, json);
+    if (!gate.ok) return gate.response;
+    const statusParam = url.searchParams.get("status") || "pending";
+    const allowedStatuses = new Set(["pending", "approved", "rejected", "all"]);
+    const status = allowedStatuses.has(statusParam)
+      ? (statusParam as ModerationStatus | "all")
+      : "pending";
+    const items = await listOwnerVisitorQueue(env.DB, {
+      status,
+      limit: Number(url.searchParams.get("limit") || "100"),
+    });
+    return json({ items }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+
+  const visitorModMatch = pathname.match(
+    /^\/api\/owner\/visitor-thoughts\/([^/]+)\/(approve|reject)$/,
+  );
+  if (visitorModMatch && request.method === "POST") {
+    const gate = await requireOwner(env, request, json);
+    if (!gate.ok) return gate.response;
+    const thoughtId = decodeURIComponent(visitorModMatch[1]!);
+    const action = visitorModMatch[2] as "approve" | "reject";
+    let reason: string | undefined;
+    if (action === "reject") {
+      try {
+        const body = (await request.json()) as { reason?: string };
+        reason = typeof body.reason === "string" ? body.reason : undefined;
+      } catch {
+        /* optional body */
+      }
+    }
+    try {
+      const thought = await moderateVisitorThought(env.DB, thoughtId, action, {
+        moderatedBy: gate.identity.userId ?? undefined,
+        reason,
+      });
+      return json({ ok: true, thought }, 200, origin, allowed, {
+        "Cache-Control": "no-store",
+      });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "moderation_failed";
+      const status = code === "not_found" ? 404 : 400;
+      return json({ error: code }, status, origin, allowed);
+    }
+  }
 
   // —— Owner thoughts ——
   if (pathname === "/api/owner/thoughts" && request.method === "GET") {
@@ -210,6 +321,7 @@ export async function handleArchiveRoutes(
       maxPublicEncounters: body.maxPublicEncounters,
       resurfaceAfterDays: body.resurfaceAfterDays,
       behavior: body.behavior,
+      intakeSource: "website",
     });
     return json({ ok: true, thought: row }, 200, origin, allowed, {
       "Cache-Control": "no-store",

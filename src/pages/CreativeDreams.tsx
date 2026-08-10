@@ -24,6 +24,7 @@ import {
   type SemanticFilterMode,
 } from "@/work/dreams/atlas-semantic";
 import { dreamsData } from "@/work/dreams/dreams-data";
+import { trackEvent } from "@/lib/analytics";
 import "@/work/dreams/dreams-sky.css";
 
 type SimNode = SemanticAtlasNode &
@@ -78,7 +79,7 @@ const SEMANTIC_VIEWS: {
 ];
 
 function measureLabel(label: string, fontSize: number): { w: number; h: number } {
-  let svg = document.getElementById("dream-measure-svg") as SVGSVGElement | null;
+  let svg = document.getElementById("dream-measure-svg") as unknown as SVGSVGElement | null;
   if (!svg) {
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.id = "dream-measure-svg";
@@ -386,21 +387,20 @@ export default function CreativeDreams() {
 
       const nodes = buildSimNodes(viewNodes, width, height, positions);
       const nodeById = new Map(nodes.map((n) => [n.id, n]));
-      const links: SimLink[] = viewEdges
-        .map((e) => {
-          const source = nodeById.get(e.source);
-          const target = nodeById.get(e.target);
-          if (!source || !target) return null;
-          return {
-            source,
-            target,
-            kind: e.kind,
-            weight: e.weight,
-            note: e.note,
-            relationshipClass: e.relationshipClass,
-          };
-        })
-        .filter((l): l is SimLink => l !== null);
+      const links: SimLink[] = [];
+      for (const e of viewEdges) {
+        const source = nodeById.get(e.source);
+        const target = nodeById.get(e.target);
+        if (!source || !target) continue;
+        links.push({
+          source,
+          target,
+          kind: e.kind,
+          weight: e.weight,
+          note: e.note,
+          relationshipClass: e.relationshipClass,
+        });
+      }
 
       const linkSel = linkLayer
         .selectAll("line")
@@ -645,6 +645,14 @@ export default function CreativeDreams() {
           setPinned((prev) => {
             const next = prev?.id === d.id ? null : d;
             pinnedRef.current = next;
+            if (next) {
+              trackEvent("dream_interaction", {
+                dreamId: next.id,
+                category: "dream",
+                label: next.label || next.id,
+                interactionId: "atlas-pin",
+              });
+            }
             return next;
           });
           highlight(d);

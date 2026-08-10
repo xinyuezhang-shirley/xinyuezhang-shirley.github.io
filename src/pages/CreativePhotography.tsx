@@ -8,6 +8,7 @@ import {
 import { FullscreenViewer } from "@/work/photography/components/FullscreenViewer";
 import { PhotoCollection } from "@/work/photography/components/PhotoCollection";
 import { fetchPublishedPhotoCollections } from "@/lib/studioApi";
+import { trackEvent } from "@/lib/analytics";
 
 export default function CreativePhotography() {
   const [viewerSrc, setViewerSrc] = useState<string | null>(null);
@@ -57,7 +58,15 @@ export default function CreativePhotography() {
     [studioCollections],
   );
 
-  const open = useCallback((src: string) => setViewerSrc(src), []);
+  const open = useCallback((src: string) => {
+    setViewerSrc(src);
+    const leaf = src.split("/").pop()?.split("?")[0] || "photo";
+    trackEvent("photo_opened", {
+      photoId: leaf.slice(0, 80),
+      category: "photo",
+      label: leaf.slice(0, 80),
+    });
+  }, []);
   const close = useCallback(() => setViewerSrc(null), []);
 
   return (
