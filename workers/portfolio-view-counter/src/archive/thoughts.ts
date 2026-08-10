@@ -22,6 +22,8 @@ export type ThoughtType =
   | "return"
   | "note";
 
+export type ThoughtIntakeSource = "siri" | "website" | "chat" | "import";
+
 export type ThoughtRow = {
   id: string;
   owner_id: string;
@@ -47,6 +49,8 @@ export type ThoughtRow = {
   original_text: string;
   edited_text: string | null;
   behavior_json: string | null;
+  /** How the thought was captured — column added in migration 006. */
+  intake_source?: string | null;
 };
 
 const PUBLIC_VIS = new Set(["passing", "public", "permanent"]);
@@ -81,13 +85,28 @@ export async function createThought(
     resurfaceAfterDays?: number | null;
     behavior?: Record<string, unknown> | null;
     tags?: string[];
+    intakeSource?: ThoughtIntakeSource | string;
+    createdAt?: number;
   },
 ): Promise<ThoughtRow> {
   const now = Date.now();
+  const createdAt =
+    typeof data.createdAt === "number" && Number.isFinite(data.createdAt)
+      ? data.createdAt
+      : now;
   const id = newId("th");
-  const text = data.text.trim().slice(0, 8000);
+  const text = data.text.trim().slice(0, 10_000);
   if (!text) throw new Error("empty_thought");
   const visibility = data.visibility ?? "private";
+  const intakeSource = (data.intakeSource || "website").slice(0, 32);
+  const revisionSource =
+    intakeSource === "siri"
+      ? "siri"
+      : intakeSource === "chat"
+        ? "chat"
+        : intakeSource === "import"
+          ? "import"
+          : "create";
   const row = {
     id,
     owner_id: ownerId,
@@ -95,11 +114,11 @@ export async function createThought(
     title: data.title?.slice(0, 200) ?? null,
     type: data.type ?? "fragment",
     visibility,
-    created_at: now,
-    updated_at: now,
-    published_at: PUBLIC_VIS.has(visibility) ? now : null,
-    dormant_at: visibility === "dormant" ? now : null,
-    archived_at: visibility === "archived" ? now : null,
+    created_at: createdAt,
+    updated_at: createdAt,
+    published_at: PUBLIC_VIS.has(visibility) ? createdAt : null,
+    dormant_at: visibility === "dormant" ? createdAt : null,
+    archived_at: visibility === "archived" ? createdAt : null,
     expires_at: data.expiresAt ?? null,
     max_public_encounters: data.maxPublicEncounters ?? null,
     public_encounter_count: 0,
@@ -120,6 +139,7 @@ export async function createThought(
     original_text: text,
     edited_text: null as string | null,
     behavior_json: data.behavior ? JSON.stringify(data.behavior) : null,
+    intake_source: intakeSource,
   };
 
   await db
@@ -128,8 +148,9 @@ export async function createThought(
       (id, owner_id, text, title, type, visibility, created_at, updated_at, published_at,
        dormant_at, archived_at, expires_at, max_public_encounters, public_encounter_count,
        last_surfaced_at, resurface_after_days, per_visitor_once, manual_weight, pinned,
-       source_conversation_id, source_message_id, original_text, edited_text, behavior_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       source_conversation_id, source_message_id, original_text, edited_text, behavior_json,
+       intake_source)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       row.id,
@@ -156,6 +177,7 @@ export async function createThought(
       row.original_text,
       row.edited_text,
       row.behavior_json,
+      row.intake_source,
     )
     .run();
 
@@ -163,7 +185,7 @@ export async function createThought(
     .prepare(
       `INSERT INTO thought_revisions (id, thought_id, body, source, created_at) VALUES (?, ?, ?, ?, ?)`,
     )
-    .bind(newId("trev"), id, text, "create", now)
+    .bind(newId("trev"), id, text, revisionSource, createdAt)
     .run();
 
   if (data.tags?.length) {

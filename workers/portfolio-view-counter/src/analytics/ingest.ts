@@ -13,6 +13,7 @@ import {
 } from "./classify";
 import { geoFromRequest } from "./geo";
 import {
+  canonicalEventName,
   isAllowedEventName,
   MAX_EVENTS_PER_BATCH,
   MAX_PATH_CHARS,
@@ -60,8 +61,9 @@ export async function ingestAnalyticsBatch(
         rejected++;
         continue;
       }
+      const eventName = canonicalEventName(raw.eventName);
       // Never accept owner auth credential content via analytics.
-      if (raw.eventName === "chat_message_sent") {
+      if (eventName === "chat_message_sent") {
         const label = (raw.metadata as { label?: unknown } | undefined)?.label;
         if (typeof label === "string" && /^\/owner\b/i.test(label)) {
           rejected++;
@@ -113,7 +115,7 @@ export async function ingestAnalyticsBatch(
         )
         .bind(
           id,
-          raw.eventName,
+          eventName,
           visitorId,
           sessionId,
           pagePath,
@@ -145,13 +147,13 @@ export async function ingestAnalyticsBatch(
         device,
         browser,
         bot,
-        eventName: raw.eventName,
+        eventName,
         activeMs: typeof meta?.activeMs === "number" ? meta.activeMs : 0,
       });
 
       await bumpDailyAggregates(db, {
         day: dayKey(createdAt),
-        eventName: raw.eventName,
+        eventName,
         pagePath,
         acquisition,
         referrerDomain: referrerDomain || "",
@@ -347,8 +349,15 @@ async function bumpDailyAggregates(
     (args.eventName === "button_clicked" ||
       args.eventName === "link_clicked" ||
       args.eventName === "project_opened" ||
+      args.eventName === "project_interacted" ||
+      args.eventName === "thought_opened" ||
+      args.eventName === "resume_opened" ||
       args.eventName === "file_downloaded" ||
-      args.eventName === "external_link_opened")
+      args.eventName === "external_link_opened" ||
+      args.eventName === "dream_interaction" ||
+      args.eventName === "photo_opened" ||
+      args.eventName === "easter_egg_found" ||
+      args.eventName === "interaction_completed")
   ) {
     await db
       .prepare(

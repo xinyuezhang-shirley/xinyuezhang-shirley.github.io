@@ -5,17 +5,56 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && cp dist/index.html dist/404.html",
-    "build:dev": "vite build --mode development && cp dist/index.html dist/404.html",
+    "build": "node scripts/build.mjs",
+    "build:dev": "node scripts/build.mjs --dev",
+    "test:visitor-thoughts": "node scripts/visitor-thoughts-smoke.mjs",
+    "test:digest-smoke": "node scripts/digest-smoke.mjs",
+    "db:migrate:visitor": "npm --prefix workers/portfolio-view-counter run db:migrate:visitor",
+    "db:migrate:visitor:local": "npm --prefix workers/portfolio-view-counter run db:migrate:visitor:local",
+    "db:migrate:digest": "npm --prefix workers/portfolio-view-counter run db:migrate:digest",
+    "db:migrate:digest:local": "npm --prefix workers/portfolio-view-counter run db:migrate:digest:local",
+    "db:migrate:connectors": "npm --prefix workers/portfolio-view-counter run db:migrate:connectors",
+    "db:migrate:connectors:local": "npm --prefix workers/portfolio-view-counter run db:migrate:connectors:local",
     "publish:pages": "bash scripts/publish-pages.sh",
-    "lint": "eslint .",
     "preview": "vite preview",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"docs/**/*.md\" \"e2e/**/*.{ts,tsx}\" \"scripts/ask-shirley/**/*.{js,mjs,json}\" \"scripts/check.mjs\" \"playwright.config.ts\" \"AGENTS.md\" \"CLAUDE.md\" \"PROJECT_STATE.md\" \"BUGBOT.md\" \"README.md\" \".github/**/*.{yml,md}\" \"package.json\" \"eslint.config.js\" \".prettierrc.json\"",
+    "format:check": "prettier --check \"docs/**/*.md\" \"e2e/**/*.{ts,tsx}\" \"scripts/ask-shirley/**/*.{js,mjs,json}\" \"scripts/check.mjs\" \"playwright.config.ts\" \"AGENTS.md\" \"CLAUDE.md\" \"PROJECT_STATE.md\" \"BUGBOT.md\" \"README.md\" \".github/**/*.{yml,md}\" \"package.json\" \"eslint.config.js\" \".prettierrc.json\"",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit --pretty false",
+    "test": "npm run test:ask-shirley",
+    "test:unit": "npm run test:ask-shirley",
+    "test:worker": "npm --prefix workers/portfolio-view-counter test",
+    "test:e2e": "playwright test",
+    "test:ask-shirley": "node scripts/ask-shirley/retry-policy.test.mjs && node scripts/ask-shirley/eval-runner.mjs && npm run test:visitor-thoughts",
+    "test:ask-shirley:live": "ASK_SHIRLEY_LIVE=1 node scripts/ask-shirley/eval-runner.mjs --live",
     "analyze:dreams": "node scripts/analyze-dreams.mjs",
     "consolidate:dreams": "node scripts/consolidate-dreams-atlas.mjs",
     "consolidate:dreams:dry": "node scripts/consolidate-dreams-atlas.mjs --dry-run",
     "test:atlas-semantic": "node scripts/test-atlas-semantic.mjs",
     "ask-shirley:sync-knowledge": "python3 scripts/sync-ask-shirley-knowledge.py",
-    "ask-shirley:eval": "node scripts/eval-ask-shirley.mjs"
+    "ask-shirley:eval": "node scripts/eval-ask-shirley.mjs",
+    "check": "node scripts/check.mjs",
+    "fix": "npm run format && npm run lint:fix",
+    "prepare": "husky || true"
+  },
+  "lint-staged": {
+    "src/**/*.{ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "src/**/*.css": [
+      "prettier --write"
+    ],
+    "workers/portfolio-view-counter/src/**/*.{ts,js}": [
+      "prettier --write"
+    ],
+    "e2e/**/*.{ts,tsx}": [
+      "prettier --write"
+    ],
+    "*.{md,json,yml,yaml}": [
+      "prettier --write"
+    ]
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.29.1",
@@ -36,6 +75,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/typography": "^0.5.15",
     "@types/d3": "^7.4.3",
     "@types/node": "^22.5.5",
@@ -47,7 +87,10 @@
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
     "globals": "^15.9.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "postcss": "^8.4.47",
+    "prettier": "^3.9.6",
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",

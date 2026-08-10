@@ -53,6 +53,7 @@ type Tab =
   | "chat"
   | "questions"
   | "usage"
+  | "observations"
   | "controls";
 
 export default function Insights() {
@@ -68,6 +69,7 @@ export default function Insights() {
   const [chat, setChat] = useState<Record<string, unknown> | null>(null);
   const [questions, setQuestions] = useState<Array<Record<string, unknown>>>([]);
   const [usage, setUsage] = useState<Record<string, unknown> | null>(null);
+  const [observations, setObservations] = useState<Array<Record<string, unknown>>>([]);
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
 
   const load = useCallback(async () => {
@@ -98,6 +100,12 @@ export default function Insights() {
         setQuestions(data.messages || []);
       }
       if (tab === "usage") setUsage(await ownerGet(`/api/owner/analytics/model-usage${q}`));
+      if (tab === "observations") {
+        const data = await ownerGet<{ observations: Array<Record<string, unknown>> }>(
+          `/api/owner/analytics/observations?status=open`,
+        );
+        setObservations(data.observations || []);
+      }
       if (tab === "controls") {
         const data = await ownerGet<{ settings: Record<string, unknown> }>(
           `/api/owner/analytics/settings`,
@@ -179,6 +187,7 @@ export default function Insights() {
               ["chat", "Chatbot"],
               ["questions", "Visitor questions"],
               ["usage", "AI usage"],
+              ["observations", "Observations"],
               ["controls", "Data controls"],
             ] as const
           ).map(([id, label]) => (
@@ -378,6 +387,51 @@ export default function Insights() {
         </section>
       )}
 
+      {!loading && tab === "observations" && (
+        <section className="insights__section">
+          <p className="insights__muted">
+            Aggregate site signals — suggestions only. Ask Shirley must not autonomously rewrite
+            production content.
+          </p>
+          <ul className="insights__list">
+            {observations.length === 0 && (
+              <li className="insights__muted">No open observations yet.</li>
+            )}
+            {observations.map((o) => (
+              <li key={String(o.id)}>
+                <strong>{String(o.type)}</strong> — {String(o.observation)}
+                <div className="insights__actions" style={{ marginTop: "0.35rem" }}>
+                  <button
+                    type="button"
+                    className="insights__btn insights__btn--ghost"
+                    onClick={() => {
+                      void ownerMutate(`/api/owner/analytics/observations/${String(o.id)}`, {
+                        method: "PATCH",
+                        body: JSON.stringify({ status: "accepted" }),
+                      }).then(load);
+                    }}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    className="insights__btn insights__btn--ghost"
+                    onClick={() => {
+                      void ownerMutate(`/api/owner/analytics/observations/${String(o.id)}`, {
+                        method: "PATCH",
+                        body: JSON.stringify({ status: "dismissed" }),
+                      }).then(load);
+                    }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!loading && tab === "controls" && settings && (
         <section className="insights__section">
           <p>
@@ -389,7 +443,53 @@ export default function Insights() {
             {Number(settings.transcript_retention_days)} days · Email every{" "}
             {Number(settings.email_every_n_views)} views
           </p>
+          <p>
+            Digest mode:{" "}
+            <strong>{String(settings.digest_mode || settings.email_mode || "every_n_views")}</strong>
+            {" · "}
+            Min meaningful sessions:{" "}
+            <strong>{Number(settings.digest_min_meaningful_sessions ?? 3)}</strong>
+          </p>
           <div className="insights__actions">
+            <label className="insights__label">
+              Digest mode
+              <select
+                value={String(settings.digest_mode || settings.email_mode || "every_n_views")}
+                onChange={(e) => {
+                  const digest_mode = e.target.value;
+                  void ownerMutate("/api/owner/analytics/settings", {
+                    method: "PATCH",
+                    body: JSON.stringify({ digest_mode, email_mode: digest_mode }),
+                  }).then(load);
+                }}
+                aria-label="Digest email mode"
+              >
+                <option value="every_n_views">Every N views</option>
+                <option value="meaningful_sessions">Meaningful sessions</option>
+                <option value="no_emails">No emails</option>
+              </select>
+            </label>
+            <label className="insights__label">
+              Min meaningful sessions
+              <select
+                value={String(Number(settings.digest_min_meaningful_sessions ?? 3))}
+                onChange={(e) => {
+                  void ownerMutate("/api/owner/analytics/settings", {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                      digest_min_meaningful_sessions: Number(e.target.value),
+                    }),
+                  }).then(load);
+                }}
+                aria-label="Minimum meaningful sessions for digest"
+              >
+                {[2, 3, 5, 8, 10].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="insights__btn"

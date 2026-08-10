@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // Ignore Finder/iCloud duplicate copies that break discovery/hangs.
+    exclude: ["**/node_modules/**", "**/dist/**", "**/* [0-9].ts", "**/* [0-9].test.ts"],
   },
   resolve: {
     alias: {

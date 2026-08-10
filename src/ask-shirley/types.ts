@@ -82,6 +82,32 @@ export type AskShirleyCitation = {
   url: string;
 };
 
+/** Provenance ref from Worker agent retrieval (public visibility only in API). */
+export type AskShirleyProvenanceRef = {
+  sourceType: string;
+  sourceId: string;
+  url?: string;
+  title?: string;
+  section?: string;
+  visibility: "public" | "private" | "owner";
+  score?: number;
+};
+
+/** Owner-only when Worker env ASK_SHIRLEY_DEBUG=true — no dedicated Insights chrome yet. */
+export type AskShirleyDebugTrace = {
+  requestId: string;
+  intent?: { kind: string; complexity?: string };
+  sources?: AskShirleyProvenanceRef[];
+  tools?: string[];
+  model?: { tier: string; modelId: string };
+  latencyMs?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  estimatedCostUsd?: number;
+  tags?: string[];
+  exampleIds?: string[];
+};
+
 export type AskShirleyApiResponse = {
   /** Joined messages for legacy clients. */
   answer: string;
@@ -93,6 +119,11 @@ export type AskShirleyApiResponse = {
   conversationId?: string | null;
   authEvent?: string;
   citations?: AskShirleyCitation[];
+  requestId?: string;
+  /** Site-document provenance used for this turn (public visibility). */
+  sources?: AskShirleyProvenanceRef[];
+  /** Present only for owner + ASK_SHIRLEY_DEBUG=true. */
+  debugTrace?: AskShirleyDebugTrace;
 };
 
 export type AskShirleyApiError = {

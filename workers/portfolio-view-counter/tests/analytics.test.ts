@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { redactVisitorText, looksLikeAuthMessage } from "../src/analytics/redact";
-import { isAllowedEventName, sanitizeMetadata } from "../src/analytics/schema";
+import { isAllowedEventName, sanitizeMetadata, canonicalEventName } from "../src/analytics/schema";
 import { classifyAcquisition, isLikelyBot, referrerDomainFrom } from "../src/analytics/classify";
 
 describe("analytics event allowlist", () => {
   it("accepts known events and rejects arbitrary names", () => {
     expect(isAllowedEventName("page_viewed")).toBe(true);
+    expect(isAllowedEventName("thought_opened")).toBe(true);
+    expect(isAllowedEventName("ask_shirley_question")).toBe(true);
     expect(isAllowedEventName("hack_the_planet")).toBe(false);
+  });
+
+  it("canonicalizes alias event names", () => {
+    expect(canonicalEventName("page_left")).toBe("page_exited");
+    expect(canonicalEventName("ask_shirley_question")).toBe("chat_message_sent");
+    expect(canonicalEventName("page_viewed")).toBe("page_viewed");
   });
 
   it("strips non-allowlisted metadata keys", () => {

@@ -1,6 +1,8 @@
-/** Rich portfolio activity email summaries (every N human views). */
+/** Rich portfolio activity email summaries (every N human views or meaningful sessions). */
 
 import { newId } from "../lib/crypto";
+import { buildDigestPayload, generateDigestNarrative } from "./digest";
+import { createFromDigestSignals } from "./observations";
 
 type StatsRow = { total: number; last_notified: number };
 
@@ -9,7 +11,45 @@ export type EmailEnv = {
   RESEND_API_KEY: string;
   EMAIL_TO: string;
   EMAIL_FROM: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
 };
+
+type DigestSettings = {
+  email_every_n_views: number;
+  email_mode: string;
+  digest_mode: string | null;
+  last_digest_at: number | null;
+  digest_min_meaningful_sessions: number | null;
+};
+
+async function loadDigestSettings(db: D1Database): Promise<DigestSettings> {
+  try {
+    const row = await db
+      .prepare(
+        `SELECT email_every_n_views, email_mode, digest_mode, last_digest_at, digest_min_meaningful_sessions
+         FROM analytics_settings WHERE id = 1`,
+      )
+      .first<DigestSettings>();
+    if (row) return row;
+  } catch {
+    /* columns may not exist pre-migration */
+  }
+  const legacy = await db
+    .prepare("SELECT email_every_n_views, email_mode FROM analytics_settings WHERE id = 1")
+    .first<{ email_every_n_views: number; email_mode: string }>();
+  return {
+    email_every_n_views: legacy?.email_every_n_views ?? 5,
+    email_mode: legacy?.email_mode ?? "every_n_views",
+    digest_mode: null,
+    last_digest_at: null,
+    digest_min_meaningful_sessions: null,
+  };
+}
+
+function resolveMode(settings: DigestSettings): string {
+  return settings.digest_mode || settings.email_mode || "every_n_views";
+}
 
 async function buildSummarySnapshot(db: D1Database): Promise<Record<string, unknown>> {
   const since = Date.now() - 7 * 86_400_000;
@@ -74,7 +114,10 @@ async function buildSummarySnapshot(db: D1Database): Promise<Record<string, unkn
   };
 }
 
-function formatEmail(threshold: number, snap: Record<string, unknown>): { subject: string; text: string } {
+function formatLegacyEmail(
+  threshold: number,
+  snap: Record<string, unknown>,
+): { subject: string; text: string } {
   const locs = Array.isArray(snap.locations) ? (snap.locations as string[]).join("; ") : "n/a";
   const cost =
     typeof snap.estimatedCost === "number" ? snap.estimatedCost.toFixed(4) : "0";
@@ -103,6 +146,131 @@ Location is approximate (edge metadata). Costs are local estimates, not invoices
   };
 }
 
+async function sendEmail(
+  env: EmailEnv,
+  subject: string,
+  text: string,
+): Promise<void> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [env.EMAIL_TO],
+      subject,
+      text,
+    }),
+  });
+  if (!res.ok) throw new Error(`resend_${res.status}`);
+}
+
+async function trySendDigestEmail(env: EmailEnv, triggerType: string): Promise<boolean> {
+  const windowMs = 7 * 86_400_000;
+  let payload;
+  try {
+    payload = await buildDigestPayload(env.DB, windowMs);
+  } catch {
+    return false;
+  }
+
+  const narrative = await generateDigestNarrative(payload, {
+    apiKey: env.OPENAI_API_KEY || "",
+    model: env.OPENAI_MODEL,
+  });
+
+  try {
+    await createFromDigestSignals(env.DB, payload.signals);
+  } catch {
+    /* non-fatal */
+  }
+
+  const subject = payload.smallSample
+    ? "Portfolio digest (early sample)"
+    : `Portfolio digest — ${payload.meaningfulSessionCount} meaningful visits`;
+
+  await sendEmail(env, subject, narrative);
+
+  const reportId = newId("emr");
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO email_report_history
+     (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
+     VALUES (?, ?, ?, ?, NULL, 'sent', ?, ?, ?)`,
+  )
+    .bind(
+      reportId,
+      triggerType,
+      payload.windowStart,
+      payload.windowEnd,
+      now,
+      JSON.stringify({
+        meaningfulSessionCount: payload.meaningfulSessionCount,
+        signalCount: payload.signals.length,
+        smallSample: payload.smallSample,
+      }),
+      now,
+    )
+    .run();
+
+  try {
+    await env.DB.prepare(
+      "UPDATE analytics_settings SET last_digest_at = ?, updated_at = ? WHERE id = 1",
+    )
+      .bind(now, now)
+      .run();
+  } catch {
+    /* column may not exist */
+  }
+
+  return true;
+}
+
+/** Check meaningful-session threshold (also callable after session_ended ingest). */
+export async function maybeSendMeaningfulSessionsDigest(env: EmailEnv): Promise<void> {
+  const settings = await loadDigestSettings(env.DB);
+  const mode = resolveMode(settings);
+  if (mode !== "meaningful_sessions") return;
+
+  const minSessions = settings.digest_min_meaningful_sessions ?? 3;
+  const lastDigest = settings.last_digest_at ?? 0;
+  const windowMs = Math.max(86_400_000, Date.now() - lastDigest);
+
+  let payload;
+  try {
+    payload = await buildDigestPayload(env.DB, windowMs);
+  } catch {
+    return;
+  }
+
+  if (payload.meaningfulSessionCount < minSessions) return;
+
+  const now = Date.now();
+  const claim = await env.DB.prepare(
+    "UPDATE analytics_settings SET last_digest_at = ?, updated_at = ? WHERE id = 1 AND COALESCE(last_digest_at, 0) = ?",
+  )
+    .bind(now, now, lastDigest)
+    .run()
+    .catch(() => null);
+
+  if (!claim?.meta.changes) return;
+
+  try {
+    await trySendDigestEmail(env, "meaningful_sessions");
+  } catch (err) {
+    await env.DB.prepare(
+      "UPDATE analytics_settings SET last_digest_at = ? WHERE id = 1",
+    )
+      .bind(lastDigest)
+      .run()
+      .catch(() => {});
+    console.error("meaningful_digest_failed");
+    throw err;
+  }
+}
+
 /**
  * Called after a human session/view increment.
  * Uses visit_stats atomic claim (same pattern as before) with richer body.
@@ -111,13 +279,16 @@ export async function maybeSendThresholdEmail(
   env: EmailEnv,
   incremented: StatsRow,
 ): Promise<void> {
-  const settings = await env.DB.prepare(
-    "SELECT email_every_n_views, email_mode FROM analytics_settings WHERE id = 1",
-  ).first<{ email_every_n_views: number; email_mode: string }>();
+  const settings = await loadDigestSettings(env.DB);
+  const mode = resolveMode(settings);
+  const everyN = settings.email_every_n_views ?? 5;
 
-  const everyN = settings?.email_every_n_views ?? 5;
-  const mode = settings?.email_mode ?? "every_n_views";
   if (mode === "no_emails" || everyN <= 0) return;
+
+  if (mode === "meaningful_sessions") {
+    await maybeSendMeaningfulSessionsDigest(env);
+    return;
+  }
 
   const threshold = Math.floor(incremented.total / everyN) * everyN;
   if (threshold <= 0 || threshold <= incremented.last_notified) return;
@@ -133,54 +304,46 @@ export async function maybeSendThresholdEmail(
   const reportId = newId("emr");
   const now = Date.now();
   let snap: Record<string, unknown> = {};
+  let digestSent = false;
+
   try {
-    snap = await buildSummarySnapshot(env.DB);
+    digestSent = await trySendDigestEmail(env, "every_n_views");
   } catch {
-    snap = {};
+    digestSent = false;
   }
 
-  const { subject, text } = formatEmail(threshold, snap);
-
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: env.EMAIL_FROM,
-        to: [env.EMAIL_TO],
-        subject,
-        text,
-      }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`resend_${res.status}`);
+  if (!digestSent) {
+    try {
+      snap = await buildSummarySnapshot(env.DB);
+    } catch {
+      snap = {};
     }
+    const { subject, text } = formatLegacyEmail(threshold, snap);
 
-    await env.DB.prepare(
-      `INSERT INTO email_report_history
-       (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
-       VALUES (?, 'every_n_views', NULL, ?, ?, 'sent', ?, ?, ?)`,
-    )
-      .bind(reportId, now, threshold, now, JSON.stringify(snap), now)
-      .run();
-  } catch (err) {
-    await env.DB.prepare(
-      "UPDATE visit_stats SET last_notified = ? WHERE id = 1 AND last_notified = ?",
-    )
-      .bind(incremented.last_notified, threshold)
-      .run();
-    await env.DB.prepare(
-      `INSERT INTO email_report_history
-       (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
-       VALUES (?, 'every_n_views', NULL, ?, ?, 'failed', NULL, ?, ?)`,
-    )
-      .bind(reportId, now, threshold, JSON.stringify({ error: "delivery_failed" }), now)
-      .run();
-    console.error("threshold_email_failed");
-    throw err;
+    try {
+      await sendEmail(env, subject, text);
+      await env.DB.prepare(
+        `INSERT INTO email_report_history
+         (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
+         VALUES (?, 'every_n_views', NULL, ?, ?, 'sent', ?, ?, ?)`,
+      )
+        .bind(reportId, now, threshold, now, JSON.stringify(snap), now)
+        .run();
+    } catch (err) {
+      await env.DB.prepare(
+        "UPDATE visit_stats SET last_notified = ? WHERE id = 1 AND last_notified = ?",
+      )
+        .bind(incremented.last_notified, threshold)
+        .run();
+      await env.DB.prepare(
+        `INSERT INTO email_report_history
+         (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
+         VALUES (?, 'every_n_views', NULL, ?, ?, 'failed', NULL, ?, ?)`,
+      )
+        .bind(reportId, now, threshold, JSON.stringify({ error: "delivery_failed" }), now)
+        .run();
+      console.error("threshold_email_failed");
+      throw err;
+    }
   }
 }

@@ -202,10 +202,89 @@
   border-color: var(--th-ink);
 }
 
+.thoughts-desk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1.25rem;
+}
+
+.thoughts-visitor-compose {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1.75rem;
+  max-width: 40rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px dashed var(--th-line);
+}
+
+.thoughts-visitor-compose__hint {
+  margin: 0;
+  font-family: var(--font-th-body);
+  font-size: 0.95rem;
+  color: var(--th-muted);
+  line-height: 1.45;
+}
+
+.thoughts-visitor-compose textarea {
+  font-family: var(--font-th-body);
+  font-size: 1rem;
+  min-height: 5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--th-line);
+  background: #f3efe6;
+  color: var(--th-ink);
+  resize: vertical;
+}
+
+.thoughts-visitor-compose__name {
+  flex: 1;
+  min-width: 8rem;
+  border: 1px solid var(--th-line);
+  padding: 0.55rem 0.65rem;
+  font-family: var(--font-th-mono);
+  font-size: 0.75rem;
+  background: var(--th-paper);
+  color: var(--th-ink);
+}
+
+.thought-scrap--visitor {
+  background: #e7eef2;
+  border-color: #9aa8b0;
+  box-shadow: 2px 3px 0 rgba(70, 90, 100, 0.12);
+}
+
+.thoughts-moderation {
+  margin: 0 0 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px dashed var(--th-line);
+}
+
 .thoughts-owner {
   margin-top: 3.5rem;
   border-top: 1px solid var(--th-line);
   padding-top: 2rem;
+  /* Clear floating Ask Shirley launcher on short viewports */
+  padding-bottom: 5.5rem;
+}
+
+.thoughts-owner__error {
+  margin: 0;
+  font-family: var(--font-th-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #8a3a2a;
+}
+
+.thoughts-owner__search {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--th-line);
+  padding: 0.55rem 0.65rem;
+  font-family: var(--font-th-mono);
+  font-size: 0.75rem;
+  background: var(--th-paper);
+  color: var(--th-ink);
 }
 
 .thoughts-owner__filters {
@@ -268,8 +347,17 @@
   border: 1px solid var(--th-line);
   background: var(--th-paper);
   color: var(--th-ink);
-  padding: 0.4rem 0.65rem;
+  padding: 0.55rem 0.85rem;
+  min-height: 2.5rem;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.thoughts-owner__add {
+  flex: 1 1 auto;
+  min-width: 8rem;
+  border-color: var(--th-accent) !important;
+  background: rgba(122, 92, 46, 0.08) !important;
 }
 
 .thought-row {
@@ -324,9 +412,16 @@
 }
 
 @media (max-width: 720px) {
+  .thoughts-archive,
+  .thoughts-inner {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
   .thoughts-desk {
     min-height: 22rem;
     padding: 1.25rem 0.75rem 2rem;
+    overflow-x: hidden;
   }
 
   .thought-scrap {
@@ -335,11 +430,33 @@
     top: auto !important;
     transform: none !important;
     width: 100%;
+    max-width: 100%;
     margin-bottom: 0.75rem;
   }
 
   .thought-reader__sheet {
     padding: 1.5rem 1.25rem;
+    max-width: calc(100vw - 2rem);
+  }
+
+  .thoughts-owner__compose-row,
+  .thoughts-visitor-compose .thoughts-owner__compose-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .thoughts-owner__compose select,
+  .thoughts-owner__add,
+  .thoughts-visitor-compose__name {
+    width: 100%;
+  }
+
+  .thoughts-desk-filters {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: linear-gradient(to bottom, var(--th-bg, #f7f3ea) 70%, transparent);
+    padding: 0.35rem 0 0.75rem;
   }
 }
 

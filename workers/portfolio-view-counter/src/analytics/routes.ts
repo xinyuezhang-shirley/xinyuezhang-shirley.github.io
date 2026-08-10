@@ -2,8 +2,10 @@
 
 import { allowRequest } from "../lib/rateLimit";
 import { resolveIdentity } from "../lib/auth";
+import { maybeSendMeaningfulSessionsDigest } from "./emailReport";
 import { ingestAnalyticsBatch, type IncomingEvent } from "./ingest";
 import { cleanupExpiredAnalytics } from "./chatUsage";
+import { listOwnerObservations, patchObservationStatus } from "./observations";
 
 type JsonFn = (
   body: unknown,
@@ -16,6 +18,11 @@ type JsonFn = (
 export type AnalyticsEnv = {
   DB: D1Database;
   ALLOWED_ORIGIN: string;
+  RESEND_API_KEY?: string;
+  EMAIL_TO?: string;
+  EMAIL_FROM?: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
 };
 
 function rangeStart(range: string | null): number {
@@ -67,6 +74,27 @@ export async function handleAnalyticsPublicRoutes(
     }
     try {
       const result = await ingestAnalyticsBatch(env.DB, request, body.events || []);
+      const ended = (body.events || []).some(
+        (e) =>
+          e.eventName === "session_ended" ||
+          e.eventName === "page_exited" ||
+          e.eventName === "page_left",
+      );
+      if (
+        ended &&
+        env.RESEND_API_KEY &&
+        env.EMAIL_TO &&
+        env.EMAIL_FROM
+      ) {
+        void maybeSendMeaningfulSessionsDigest({
+          DB: env.DB,
+          RESEND_API_KEY: env.RESEND_API_KEY,
+          EMAIL_TO: env.EMAIL_TO,
+          EMAIL_FROM: env.EMAIL_FROM,
+          OPENAI_API_KEY: env.OPENAI_API_KEY,
+          OPENAI_MODEL: env.OPENAI_MODEL,
+        }).catch(() => {});
+      }
       return json({ ok: true, ...result }, 200, origin, allowed);
     } catch {
       console.error("analytics_ingest_failed");
@@ -345,6 +373,14 @@ export async function handleOwnerAnalyticsRoutes(
           : current.email_every_n_views,
       email_mode:
         typeof body.email_mode === "string" ? body.email_mode.slice(0, 40) : current.email_mode,
+      digest_mode:
+        typeof body.digest_mode === "string"
+          ? body.digest_mode.slice(0, 40)
+          : (current.digest_mode as string | undefined) ?? current.email_mode,
+      digest_min_meaningful_sessions:
+        typeof body.digest_min_meaningful_sessions === "number"
+          ? Math.min(20, Math.max(1, Math.floor(body.digest_min_meaningful_sessions)))
+          : ((current.digest_min_meaningful_sessions as number | undefined) ?? 3),
       cost_alert_daily_usd:
         typeof body.cost_alert_daily_usd === "number" ? body.cost_alert_daily_usd : current.cost_alert_daily_usd,
       cost_alert_monthly_usd:
@@ -353,33 +389,87 @@ export async function handleOwnerAnalyticsRoutes(
           : current.cost_alert_monthly_usd,
     };
 
-    await env.DB.prepare(
-      `UPDATE analytics_settings SET
-         raw_event_retention_days = ?,
-         transcript_retention_days = ?,
-         store_visitor_transcripts = ?,
-         email_every_n_views = ?,
-         email_mode = ?,
-         cost_alert_daily_usd = ?,
-         cost_alert_monthly_usd = ?,
-         updated_at = ?
-       WHERE id = 1`,
-    )
-      .bind(
-        next.raw_event_retention_days,
-        next.transcript_retention_days,
-        next.store_visitor_transcripts,
-        next.email_every_n_views,
-        next.email_mode,
-        next.cost_alert_daily_usd,
-        next.cost_alert_monthly_usd,
-        Date.now(),
+    try {
+      await env.DB.prepare(
+        `UPDATE analytics_settings SET
+           raw_event_retention_days = ?,
+           transcript_retention_days = ?,
+           store_visitor_transcripts = ?,
+           email_every_n_views = ?,
+           email_mode = ?,
+           digest_mode = ?,
+           digest_min_meaningful_sessions = ?,
+           cost_alert_daily_usd = ?,
+           cost_alert_monthly_usd = ?,
+           updated_at = ?
+         WHERE id = 1`,
       )
-      .run();
+        .bind(
+          next.raw_event_retention_days,
+          next.transcript_retention_days,
+          next.store_visitor_transcripts,
+          next.email_every_n_views,
+          next.email_mode,
+          next.digest_mode,
+          next.digest_min_meaningful_sessions,
+          next.cost_alert_daily_usd,
+          next.cost_alert_monthly_usd,
+          Date.now(),
+        )
+        .run();
+    } catch {
+      await env.DB.prepare(
+        `UPDATE analytics_settings SET
+           raw_event_retention_days = ?,
+           transcript_retention_days = ?,
+           store_visitor_transcripts = ?,
+           email_every_n_views = ?,
+           email_mode = ?,
+           cost_alert_daily_usd = ?,
+           cost_alert_monthly_usd = ?,
+           updated_at = ?
+         WHERE id = 1`,
+      )
+        .bind(
+          next.raw_event_retention_days,
+          next.transcript_retention_days,
+          next.store_visitor_transcripts,
+          next.email_every_n_views,
+          next.email_mode,
+          next.cost_alert_daily_usd,
+          next.cost_alert_monthly_usd,
+          Date.now(),
+        )
+        .run();
+    }
 
     return json({ ok: true, settings: next }, 200, origin, allowed, {
       "Cache-Control": "no-store",
     });
+  }
+
+  if (pathname === "/api/owner/analytics/observations" && request.method === "GET") {
+    const status = url.searchParams.get("status") || undefined;
+    const observations = await listOwnerObservations(env.DB, status);
+    return json(
+      { observations, note: "Aggregate signals — not individual visitor profiles." },
+      200,
+      origin,
+      allowed,
+      { "Cache-Control": "no-store" },
+    );
+  }
+
+  const obsPatch = pathname.match(/^\/api\/owner\/analytics\/observations\/([^/]+)$/);
+  if (obsPatch && request.method === "PATCH") {
+    const body = (await request.json().catch(() => ({}))) as { status?: string };
+    const status = body.status;
+    if (status !== "open" && status !== "accepted" && status !== "dismissed") {
+      return json({ error: "invalid status" }, 400, origin, allowed);
+    }
+    const ok = await patchObservationStatus(env.DB, obsPatch[1]!, status);
+    if (!ok) return json({ error: "not found" }, 404, origin, allowed);
+    return json({ ok: true }, 200, origin, allowed, { "Cache-Control": "no-store" });
   }
 
   if (pathname === "/api/owner/analytics/export" && request.method === "GET") {

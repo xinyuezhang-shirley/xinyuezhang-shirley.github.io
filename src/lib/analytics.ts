@@ -16,19 +16,34 @@ type AnalyticsEventName =
   | "session_ended"
   | "page_viewed"
   | "page_exited"
+  | "page_left"
   | "page_visibility_changed"
   | "engagement_heartbeat"
+  | "active_time"
+  | "scroll_depth"
   | "button_clicked"
   | "link_clicked"
   | "project_opened"
   | "project_interacted"
+  | "thought_opened"
+  | "visitor_thought_submitted"
   | "file_downloaded"
+  | "resume_opened"
+  | "resume_downloaded"
   | "external_link_opened"
+  | "external_link_clicked"
   | "chat_opened"
+  | "ask_shirley_opened"
   | "chat_message_sent"
+  | "ask_shirley_question"
   | "chat_response_received"
   | "chat_tool_used"
   | "chat_error"
+  | "interaction_started"
+  | "interaction_completed"
+  | "easter_egg_found"
+  | "dream_interaction"
+  | "photo_opened"
   | "owner_authenticated"
   | "owner_logged_out";
 
@@ -134,6 +149,8 @@ let lastInteraction = Date.now();
 const INACTIVITY_CUTOFF_MS = 45_000;
 let startedSession = false;
 let routeHookInstalled = false;
+let scrollMilestones = new Set<number>();
+const SCROLL_MARKS = [25, 50, 75, 100] as const;
 
 function touchActivity(): void {
   lastInteraction = Date.now();
@@ -198,7 +215,7 @@ export function trackEvent(
 ): void {
   try {
     if (shouldSkip()) return;
-    if (eventName === "chat_message_sent") {
+    if (eventName === "chat_message_sent" || eventName === "ask_shirley_question") {
       const label = metadata?.label;
       if (typeof label === "string" && /^\/owner\b/i.test(label)) return;
     }
@@ -224,7 +241,50 @@ function endPage(path: string): void {
   const activeMs = pageActiveMs;
   pageActiveMs = 0;
   pageActiveStarted = 0;
+  if (activeMs >= 1000) {
+    trackEvent("active_time", { activeMs }, path);
+  }
   trackEvent("page_exited", { activeMs, previousPath: path }, path);
+}
+
+function pathnameOnly(path: string): string {
+  const q = path.indexOf("?");
+  return q >= 0 ? path.slice(0, q) : path;
+}
+
+/** Semantic page-entry signals from the route (no DOM scraping). */
+function emitRouteSemantics(path: string): void {
+  const pathname = pathnameOnly(path);
+  if (pathname === "/resume") {
+    trackEvent("resume_opened", { category: "resume" }, path);
+  }
+  const workMatch = pathname.match(/^\/work\/([^/]+)$/);
+  if (workMatch?.[1]) {
+    trackEvent("project_opened", {
+      projectId: workMatch[1],
+      analyticsId: `project-${workMatch[1]}`,
+      category: "project",
+      label: workMatch[1],
+    }, path);
+  }
+}
+
+function onScrollDepth(): void {
+  try {
+    if (shouldSkip() || !pageVisible) return;
+    const doc = document.documentElement;
+    const scrollable = doc.scrollHeight - window.innerHeight;
+    if (scrollable <= 0) return;
+    const pct = Math.min(100, Math.round((window.scrollY / scrollable) * 100));
+    for (const mark of SCROLL_MARKS) {
+      if (pct >= mark && !scrollMilestones.has(mark)) {
+        scrollMilestones.add(mark);
+        trackEvent("scroll_depth", { scrollDepth: mark });
+      }
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 export function trackPageView(path?: string): void {
@@ -232,11 +292,13 @@ export function trackPageView(path?: string): void {
     if (shouldSkip()) return;
     const next = path || window.location.pathname + window.location.search;
     if (lastPagePath === next) return; // de-dupe remounts / StrictMode
+    const previousPath = lastPagePath || undefined;
     if (lastPagePath) endPage(lastPagePath);
     lastPagePath = next;
     pageActiveMs = 0;
     pageActiveStarted = Date.now();
     pageVisible = document.visibilityState === "visible";
+    scrollMilestones = new Set();
     if (!startedSession) {
       startedSession = true;
       // Only emit session_started when the visit window is actually new.
@@ -245,11 +307,8 @@ export function trackPageView(path?: string): void {
         trackEvent("session_started", {}, next);
       }
     }
-    trackEvent(
-      "page_viewed",
-      { previousPath: lastPagePath === next ? undefined : lastPagePath || undefined },
-      next,
-    );
+    trackEvent("page_viewed", { previousPath }, next);
+    emitRouteSemantics(next);
   } catch {
     /* ignore */
   }
@@ -305,22 +364,29 @@ function onClickCapture(e: MouseEvent): void {
         /* ignore */
       }
     }
-    const eventName =
-      category === "project"
-        ? "project_opened"
-        : href && destinationDomain
-          ? "external_link_opened"
-          : category === "download"
-            ? "file_downloaded"
-            : href
-              ? "link_clicked"
-              : "button_clicked";
-    trackEvent(eventName as AnalyticsEventName, {
+    let eventName: AnalyticsEventName = "button_clicked";
+    if (category === "project") eventName = "project_opened";
+    else if (category === "photo") eventName = "photo_opened";
+    else if (category === "dream") eventName = "dream_interaction";
+    else if (
+      (category === "download" || analyticsId.includes("download")) &&
+      analyticsId.includes("resume")
+    ) {
+      eventName = "resume_downloaded";
+    } else if (category === "resume" || analyticsId.includes("resume")) {
+      eventName = "resume_opened";
+    } else if (href && destinationDomain) eventName = "external_link_opened";
+    else if (category === "download") eventName = "file_downloaded";
+    else if (href) eventName = "link_clicked";
+    trackEvent(eventName, {
       analyticsId,
       category,
       label,
       destinationPath,
       destinationDomain,
+      projectId: category === "project" ? analyticsId.replace(/^project-/, "") : undefined,
+      photoId: category === "photo" ? analyticsId : undefined,
+      dreamId: category === "dream" ? analyticsId : undefined,
     });
   } catch {
     /* ignore */
@@ -341,7 +407,17 @@ export function initAnalytics(): void {
     flush(true);
   });
   document.addEventListener("click", onClickCapture, true);
-  ["mousemove", "scroll", "keydown", "touchstart"].forEach((evt) => {
+  window.addEventListener(
+    "scroll",
+    () => {
+      touchActivity();
+      if (pageVisible && pageActiveStarted === 0) pageActiveStarted = Date.now();
+      onScrollDepth();
+    },
+    { passive: true },
+  );
+  // Activity only — never log keystroke contents.
+  ["mousemove", "keydown", "touchstart"].forEach((evt) => {
     window.addEventListener(
       evt,
       () => {

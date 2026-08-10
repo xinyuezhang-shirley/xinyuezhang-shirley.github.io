@@ -8,6 +8,8 @@ import type {
   AskShirleyApiResponse,
   AskShirleyChatMessage,
   AskShirleyCitation,
+  AskShirleyDebugTrace,
+  AskShirleyProvenanceRef,
   GroundingLevel,
 } from "@/ask-shirley/types";
 import { craftLocalAskShirleyReply } from "@/lib/askShirleyLocalFallback";
@@ -36,9 +38,43 @@ export type AskShirleyReply = {
   ownerMode?: boolean;
   authEvent?: string;
   citations?: AskShirleyCitation[];
+  requestId?: string;
+  sources?: AskShirleyProvenanceRef[];
+  debugTrace?: AskShirleyDebugTrace;
   /** True when the user message was an auth attempt and must not stay in the transcript. */
   suppressUserMessage?: boolean;
 };
+
+function citationsFromSources(sources?: AskShirleyProvenanceRef[]): AskShirleyCitation[] {
+  if (!Array.isArray(sources)) return [];
+  const out: AskShirleyCitation[] = [];
+  const seen = new Set<string>();
+  for (const s of sources) {
+    const title = typeof s.title === "string" ? s.title.trim() : "";
+    const url = typeof s.url === "string" ? s.url.trim() : "";
+    if (!title || !url) continue;
+    const key = `${title}\0${url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title, url });
+  }
+  return out;
+}
+
+function mergeCitations(
+  toolCitations: AskShirleyCitation[] | undefined,
+  sources: AskShirleyProvenanceRef[] | undefined,
+): AskShirleyCitation[] {
+  const merged: AskShirleyCitation[] = [];
+  const seen = new Set<string>();
+  for (const c of [...(toolCitations || []), ...citationsFromSources(sources)]) {
+    const key = `${c.title}\0${c.url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(c);
+  }
+  return merged;
+}
 
 const WELCOME =
   "hey :)\n\nask me whatever you're curious about — design, people, tech, books, whatever's on your mind.";
@@ -152,6 +188,21 @@ async function callAskShirleyApi(
 
   if (authEvent === "owner_login") {
     trackEvent("owner_authenticated");
+  } else if (!suppressUserMessage && !isAuthCommand) {
+    trackEvent("ask_shirley_question", {
+      conversationId: typeof data.conversationId === "string" ? data.conversationId : undefined,
+    });
+  }
+
+  const sources = Array.isArray(data.sources) ? data.sources : undefined;
+  const debugTrace =
+    data.ownerMode === true && data.debugTrace && typeof data.debugTrace === "object"
+      ? data.debugTrace
+      : undefined;
+
+  // Owner debug: console only — no dedicated Insights chrome for traces yet.
+  if (debugTrace && typeof console !== "undefined") {
+    console.debug("[ask-shirley debugTrace]", debugTrace);
   }
 
   return {
@@ -164,7 +215,13 @@ async function callAskShirleyApi(
     source: "api",
     ownerMode: data.ownerMode === true,
     authEvent,
-    citations: Array.isArray(data.citations) ? data.citations : [],
+    citations: mergeCitations(
+      Array.isArray(data.citations) ? data.citations : [],
+      sources,
+    ),
+    requestId: typeof data.requestId === "string" ? data.requestId : undefined,
+    sources,
+    debugTrace,
     suppressUserMessage,
   };
 }

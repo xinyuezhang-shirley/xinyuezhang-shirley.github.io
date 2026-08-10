@@ -8,8 +8,8 @@ const rooms = [
     title: "Temporary",
     subtitle: "Passing scraps",
     description:
-      "Short notes that surface on a desk — encounter them, then they leave this visit's table.",
-    meta: ["Desk", "Passing · public · permanent", "Ephemeral"],
+      "Short notes on a desk — Shirley’s scraps and visitor papers. You can leave a thought; it waits for review.",
+    meta: ["Desk", "Shirley · Visitors", "Leave a paper"],
   },
   {
     to: "/thoughts/longer",
