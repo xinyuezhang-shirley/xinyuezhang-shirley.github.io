@@ -24,7 +24,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         open={askOpen}
         onOpen={() => {
           setAskOpen(true);
-          trackEvent("chat_opened");
+          trackEvent("ask_shirley_opened");
         }}
         onClose={() => setAskOpen(false)}
       />

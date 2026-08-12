@@ -82,6 +82,9 @@ export default function WorkDetail() {
               target="_blank"
               rel="noopener noreferrer"
               className="font-sans text-sm uppercase tracking-[0.06em] text-accent underline"
+              data-analytics-id={`project-${project.slug}-live`}
+              data-analytics-category="external"
+              data-analytics-label={`${project.title} live`}
             >
               Visit live ↗
             </a>
@@ -92,6 +95,9 @@ export default function WorkDetail() {
               target="_blank"
               rel="noopener noreferrer"
               className="font-sans text-sm uppercase tracking-[0.06em] text-accent underline"
+              data-analytics-id={`project-${project.slug}-github`}
+              data-analytics-category="external"
+              data-analytics-label={`${project.title} code`}
             >
               View code ↗
             </a>

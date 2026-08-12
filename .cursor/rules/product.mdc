@@ -1,0 +1,12 @@
+---
+description: Product taste for Shirley's personal site
+alwaysApply: true
+---
+
+# Product
+
+- This is an inhabited interactive representation of Shirley — not a generic portfolio/SaaS template.
+- Interaction should reveal meaning; preserve intentional experimental behavior.
+- Avoid flattening distinctive rooms (Thoughts archival paper, MuseLab, Dreams, etc.) into bland cards.
+- Visitor traces = lived-in, not social-network mechanics.
+- Details: `docs/product-principles.md`.

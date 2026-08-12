@@ -1,0 +1,15 @@
+---
+description: Ask Shirley intelligence layer rules
+globs: src/ask-shirley/**/*,src/hooks/useAskShirleyChat.*,src/lib/askShirley*.*,src/components/AskShirley*.*,src/pages/AskShirley*.*,workers/portfolio-view-counter/src/routes/askShirley.*,workers/portfolio-view-counter/src/tools/**/*
+alwaysApply: false
+---
+
+# Ask Shirley
+
+- Intelligence before persona: retrieve/reason, then voice.
+- No artificial brevity rules; no forced follow-up questions every turn.
+- Retrieval before hallucination; provenance when factual.
+- Permissions enforced in Worker tools/retrieval — not prompt trust.
+- Avoid new recurring LLM cost without documenting/asking.
+- After changes: `npm run test:ask-shirley` (and `:live` before major ship).
+- Canon: `docs/ask-shirley.md`.
