@@ -4,14 +4,33 @@ import {
   respondAskShirley,
   type AskShirleyChatMessage,
 } from "@/lib/askShirleyResponder";
+import type { AskShirleyCitation } from "@/ask-shirley/types";
+import { setOwnerConversationId } from "@/lib/askShirleyOwnerApi";
 
-const STORAGE_KEY = "ask-shirley:v3:messages";
-const MAX_STORED_MESSAGES = 40;
-/** Soft cap on serialized history (~100KB). */
+const STORAGE_KEY = "ask-shirley:v4:messages";
+const MAX_STORED_MESSAGES = 50;
 const MAX_STORAGE_CHARS = 100_000;
 
 function uid(): string {
   return `m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const t = window.setTimeout(() => resolve(), ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(t);
+        reject(new DOMException("Aborted", "AbortError"));
+      },
+      { once: true },
+    );
+  });
 }
 
 function pruneMessages(messages: AskShirleyChatMessage[]): AskShirleyChatMessage[] {
@@ -24,7 +43,6 @@ function pruneMessages(messages: AskShirleyChatMessage[]): AskShirleyChatMessage
 
   let serialized = JSON.stringify(next);
   while (serialized.length > MAX_STORAGE_CHARS && next.length > 2) {
-    // Drop oldest non-welcome message.
     const idx = next.findIndex((m) => m.id !== "welcome");
     if (idx < 0) break;
     next = [...next.slice(0, idx), ...next.slice(idx + 1)];
@@ -36,23 +54,36 @@ function pruneMessages(messages: AskShirleyChatMessage[]): AskShirleyChatMessage
 function loadMessages(): AskShirleyChatMessage[] {
   if (typeof window === "undefined") return [getWelcomeMessage()];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ||
+      window.localStorage.getItem("ask-shirley:v3:messages");
     if (!raw) return [getWelcomeMessage()];
     const parsed = JSON.parse(raw) as AskShirleyChatMessage[];
     if (!Array.isArray(parsed) || parsed.length === 0) return [getWelcomeMessage()];
-    return pruneMessages(parsed);
+    // Never keep /owner credential lines in persisted transcript.
+    return pruneMessages(
+      parsed.filter((m) => !/^\/owner\b/i.test((m.content || "").trim())),
+    );
   } catch {
     return [getWelcomeMessage()];
   }
 }
 
-export function useAskShirleyChat() {
+function formatCitations(citations?: AskShirleyCitation[]): string | null {
+  if (!citations?.length) return null;
+  return citations.map((c) => `• ${c.title}\n  ${c.url}`).join("\n");
+}
+
+export function useAskShirleyChat(opts?: {
+  onOwnerModeChange?: (active: boolean) => void;
+}) {
   const [messages, setMessages] = useState<AskShirleyChatMessage[]>(() => loadMessages());
   const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
   const hydrated = useRef(false);
+  const onOwnerModeChange = opts?.onOwnerModeChange;
 
   useEffect(() => {
     hydrated.current = true;
@@ -61,10 +92,12 @@ export function useAskShirleyChat() {
   useEffect(() => {
     if (!hydrated.current) return;
     try {
-      const pruned = pruneMessages(messages);
+      const pruned = pruneMessages(
+        messages.filter((m) => !/^\/owner\b/i.test((m.content || "").trim())),
+      );
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(pruned));
     } catch {
-      // Ignore quota / private mode failures.
+      /* ignore */
     }
   }, [messages]);
 
@@ -75,63 +108,114 @@ export function useAskShirleyChat() {
     setIsTyping(false);
     setError(null);
     setMessages([getWelcomeMessage()]);
+    setOwnerConversationId(null);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem("ask-shirley:v3:messages");
     } catch {
       /* ignore */
     }
   }, []);
 
-  const sendMessage = useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || sendingRef.current) return;
+  const sendMessage = useCallback(
+    async (text: string, meta?: { uploadObjectIds?: string[] }) => {
+      const trimmed = text.trim();
+      if (!trimmed || sendingRef.current) return;
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    sendingRef.current = true;
-    setError(null);
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      sendingRef.current = true;
+      setError(null);
 
-    const userMsg: AskShirleyChatMessage = {
-      id: uid(),
-      role: "user",
-      content: trimmed.slice(0, 1500),
-      createdAt: Date.now(),
-    };
+      const isAuthCommand = /^\/owner\b/i.test(trimmed);
+      const apiContent =
+        meta?.uploadObjectIds?.length && !isAuthCommand
+          ? `${trimmed}\n\n[uploads:${meta.uploadObjectIds.join(",")}]`
+          : trimmed;
 
-    let nextMessages: AskShirleyChatMessage[] = [];
-    setMessages((prev) => {
-      nextMessages = pruneMessages([...prev, userMsg]);
-      return nextMessages;
-    });
-    setIsTyping(true);
-
-    try {
-      const reply = await respondAskShirley({
-        messages: nextMessages,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      const assistantMsg: AskShirleyChatMessage = {
+      const userMsg: AskShirleyChatMessage = {
         id: uid(),
-        role: "assistant",
-        content: reply.answer,
+        role: "user",
+        content: trimmed.slice(0, 1500),
         createdAt: Date.now(),
-        grounding: reply.grounding,
-        relatedTopics: reply.relatedTopics,
       };
-      setMessages((prev) => pruneMessages([...prev, assistantMsg]));
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      setError("Couldn't send — try again?");
-    } finally {
-      if (abortRef.current === controller) {
-        setIsTyping(false);
-        abortRef.current = null;
+
+      let nextMessages: AskShirleyChatMessage[] = [];
+      setMessages((prev) => {
+        // Optimistic UI — auth commands are removed after response.
+        nextMessages = pruneMessages([...prev, userMsg]);
+        return nextMessages;
+      });
+      setIsTyping(true);
+
+      try {
+        const apiMessages = nextMessages.map((m, i) =>
+          i === nextMessages.length - 1 && m.id === userMsg.id
+            ? { ...m, content: apiContent.slice(0, 2000) }
+            : m,
+        );
+        const reply = await respondAskShirley({
+          messages: apiMessages,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+
+        if (typeof reply.ownerMode === "boolean") {
+          onOwnerModeChange?.(reply.ownerMode);
+        }
+
+        if (reply.suppressUserMessage || isAuthCommand) {
+          setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+        }
+
+        const bubbles = reply.messages.length > 0 ? reply.messages : [reply.answer];
+        const citationBlock = formatCitations(reply.citations);
+
+        for (let i = 0; i < bubbles.length; i++) {
+          if (controller.signal.aborted) return;
+          if (i > 0) {
+            await sleep(250 + Math.floor(Math.random() * 450), controller.signal);
+          }
+          let content = bubbles[i]!;
+          if (i === bubbles.length - 1 && citationBlock) {
+            content = `${content}\n\nSources:\n${citationBlock}`;
+          }
+          const assistantMsg: AskShirleyChatMessage = {
+            id: uid(),
+            role: "assistant",
+            content,
+            createdAt: Date.now(),
+            grounding: reply.grounding,
+            relatedTopics: i === 0 ? reply.relatedTopics : [],
+          };
+          setMessages((prev) => pruneMessages([...prev, assistantMsg]));
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (isAuthCommand) {
+          setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+        }
+        const code = err instanceof Error ? err.message : "";
+        if (code === "rate_limit" || code === "http_429") {
+          setError("Slow down a sec — too many messages. Try again shortly.");
+        } else if (code === "http_403") {
+          setError("Couldn't reach Ask Shirley from this origin (CORS). Use the live site or allowed localhost port.");
+        } else if (code === "prep" || code === "http_500") {
+          setError("Couldn't send — hit reset, then try again.");
+        } else {
+          setError("Couldn't send — try again?");
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          setIsTyping(false);
+          abortRef.current = null;
+        }
+        sendingRef.current = false;
       }
-      sendingRef.current = false;
-    }
-  }, []);
+    },
+    [onOwnerModeChange],
+  );
 
   return {
     messages,

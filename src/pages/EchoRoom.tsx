@@ -150,7 +150,7 @@ export default function EchoRoom() {
             {FORMS.map((form) => (
               <article
                 key={form.name}
-                className={`echo-form${form.active ? " echo-form--active" : ""}`}
+                className={`echo-form${"active" in form && form.active ? " echo-form--active" : ""}`}
               >
                 <h3>
                   {form.name}

@@ -1,0 +1,15 @@
+---
+description: Core agent operating rules for this repository
+alwaysApply: true
+---
+
+# Core
+
+- Read `AGENTS.md` and `PROJECT_STATE.md` before non-trivial edits.
+- Inspect existing code; extend systems instead of duplicating them.
+- Preserve product intent (`docs/product-principles.md`); do not casually rewrite it.
+- No unrelated refactors; no silent new paid services or large dependencies.
+- Level 3 decisions (architecture, auth/privacy, migrations with consequence, redesigns): propose before implementing.
+- Validate with `npm run check` before claiming done. Use `npm run fix` only for safe format/lint autofix.
+- Update canonical docs + `PROJECT_STATE.md` when architecture/API/schema/security/priority changes.
+- Prefer intent over literal wording when a request conflicts with security or principles.
