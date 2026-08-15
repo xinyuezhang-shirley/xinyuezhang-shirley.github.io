@@ -1,6 +1,7 @@
 /** Notes CRUD — editable documents, separate from memories. */
 
 import { newId } from "../lib/crypto";
+import { buildSafeLikePattern } from "./searchPattern";
 
 export type NoteRow = {
   id: string;
@@ -107,9 +108,9 @@ export async function searchNotes(
   query: string,
   limit = 8,
 ): Promise<NoteRow[]> {
-  const q = query.trim().slice(0, 200);
+  const q = query.trim();
   if (!q) return listNotes(db, userId, { limit });
-  const like = `%${q.replace(/[%_]/g, "")}%`;
+  const like = buildSafeLikePattern(q);
   return (
     (
       await db
