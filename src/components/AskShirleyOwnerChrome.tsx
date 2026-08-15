@@ -14,14 +14,17 @@ import {
   listOwnerConversations,
   listOwnerMemories,
   listOwnerNotes,
+  listPublicAnswers,
   listPersonaObservations,
   patchPersonaObservation,
+  patchPublicAnswer,
   updateOwnerMemory,
   updateOwnerNote,
   type OwnerConversation,
   type OwnerMemory,
   type OwnerNote,
   type PersonaObservation,
+  type PublicAnswer,
 } from "@/lib/askShirleyOwnerApi";
 import {
   discardStudioDraft,
@@ -30,7 +33,7 @@ import {
   publishStudioDraft,
 } from "@/lib/studioApi";
 
-type Tab = "studio" | "memories" | "notes" | "chats" | "traits" | "tools";
+type Tab = "studio" | "answers" | "memories" | "notes" | "chats" | "traits" | "tools";
 
 type Props = {
   ownerMode: boolean;
@@ -44,6 +47,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
   const [notes, setNotes] = useState<OwnerNote[]>([]);
   const [chats, setChats] = useState<OwnerConversation[]>([]);
   const [traits, setTraits] = useState<PersonaObservation[]>([]);
+  const [answers, setAnswers] = useState<PublicAnswer[]>([]);
   const [drafts, setDrafts] = useState<
     Array<{ id: string; content_type: string; operation_type: string; proposed: Record<string, unknown>; updated_at: number }>
   >([]);
@@ -60,11 +64,12 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const [m, n, c, t, studioDrafts, studioChanges] = await Promise.all([
+      const [m, n, c, t, publicAnswers, studioDrafts, studioChanges] = await Promise.all([
         listOwnerMemories(),
         listOwnerNotes(),
         listOwnerConversations(),
         listPersonaObservations(),
+        listPublicAnswers(),
         listStudioDrafts().catch(() => ({ drafts: [] })),
         listStudioChanges().catch(() => ({ changes: [] })),
       ]);
@@ -72,6 +77,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
       setNotes(n);
       setChats(c);
       setTraits(t);
+      setAnswers(publicAnswers);
       setDrafts(studioDrafts.drafts || []);
       setChanges(studioChanges.changes || []);
     } catch {
@@ -147,6 +153,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
             {(
               [
                 ["studio", "Studio"],
+                ["answers", "Public answers"],
                 ["memories", "Memories"],
                 ["notes", "Notes"],
                 ["chats", "Past chats"],
@@ -278,6 +285,67 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
                       >
                         Delete
                       </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {tab === "answers" && !busy && (
+              <ul className="ask-owner__list">
+                <li className="ask-owner__muted">
+                  Interview answers stay private until approved here. Approved answers may be
+                  quoted or lightly adapted for matching visitor questions.
+                </li>
+                {answers.length === 0 && (
+                  <li className="ask-owner__muted">
+                    No interview answers yet. In chat, say “ask me questions about me.”
+                  </li>
+                )}
+                {answers.map((item) => (
+                  <li key={item.id} className="ask-owner__item">
+                    <span className="ask-owner__pill">{item.status}</span>
+                    <input
+                      className="ask-owner__title-input"
+                      aria-label="Public answer question"
+                      defaultValue={item.question}
+                      onBlur={(event) => {
+                        const question = event.target.value.trim();
+                        if (question && question !== item.question) {
+                          void patchPublicAnswer(item.id, { question }).then(load);
+                        }
+                      }}
+                    />
+                    <textarea
+                      className="ask-owner__edit ask-owner__edit--tall"
+                      aria-label="Public answer"
+                      defaultValue={item.answer}
+                      onBlur={(event) => {
+                        const answer = event.target.value.trim();
+                        if (answer && answer !== item.answer) {
+                          void patchPublicAnswer(item.id, { answer }).then(load);
+                        }
+                      }}
+                    />
+                    <div className="ask-owner__item-actions">
+                      {item.status !== "approved" && (
+                        <button
+                          type="button"
+                          className="ask-text-btn"
+                          onClick={() => void patchPublicAnswer(item.id, { status: "approved" }).then(load)}
+                        >
+                          Approve for visitors
+                        </button>
+                      )}
+                      {item.status !== "rejected" && (
+                        <button
+                          type="button"
+                          className="ask-text-btn ask-text-btn--subtle"
+                          onClick={() => void patchPublicAnswer(item.id, { status: "rejected" }).then(load)}
+                        >
+                          Reject
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}

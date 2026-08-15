@@ -5,6 +5,11 @@ import { searchPortfolioContent } from "../src/tools/portfolioSearch";
 import { extractCandidateObservations } from "../src/owner/persona";
 import { isSafeUrlForTest } from "./helpers";
 import { buildSafeLikePattern } from "../src/owner/searchPattern";
+import {
+  findLastAssistantQuestion,
+  inferProfileTopic,
+  isInterviewConversation,
+} from "../src/owner/publicAnswers";
 
 describe("owner credential parsing", () => {
   it("parses /owner command without logging", () => {
@@ -51,6 +56,23 @@ describe("owner retrieval search patterns", () => {
     expect(new TextEncoder().encode(pattern).byteLength).toBeLessThanOrEqual(42);
     expect(pattern.startsWith("%这是一个")).toBe(true);
     expect(pattern.endsWith("%")).toBe(true);
+  });
+});
+
+describe("owner interview learning", () => {
+  it("recognizes an interview thread and extracts the prior question", () => {
+    const history = [
+      { role: "user", content: "ask me some questions about me and I will answer for you" },
+      { role: "assistant", content: "Okay—what do you love doing in your free time?" },
+    ];
+    expect(isInterviewConversation(history, "I like making things.")).toBe(true);
+    expect(findLastAssistantQuestion(history)).toBe("Okay—what do you love doing in your free time?");
+    expect(inferProfileTopic(history[1]!.content)).toBe("creative_practice");
+  });
+
+  it("maps common getting-to-know-you questions to profile gaps", () => {
+    expect(inferProfileTopic("What do you value most when making a decision?")).toBe("values");
+    expect(inferProfileTopic("What does a good ordinary day and morning routine look like?")).toBe("routines");
   });
 });
 

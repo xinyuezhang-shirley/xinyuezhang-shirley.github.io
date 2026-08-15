@@ -23,6 +23,7 @@ import {
 } from "../owner/persona";
 import { allowRequest } from "../lib/rateLimit";
 import * as assistant from "../owner/assistant";
+import * as publicAnswers from "../owner/publicAnswers";
 
 export type OwnerApiEnv = {
   DB: D1Database;
@@ -147,6 +148,7 @@ export async function handleOwnerDataRoutes(
     "/api/conversations",
     "/api/persona",
     "/api/assistant",
+    "/api/public-answers",
   ];
   if (!privatePrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return null;
@@ -155,6 +157,35 @@ export async function handleOwnerDataRoutes(
   const gate = await requireOwner(env, request, json);
   if (gate instanceof Response) return gate;
   const userId = gate.identity.userId!;
+
+  // --- Reviewed public answer library ---
+  if (pathname === "/api/public-answers" && request.method === "GET") {
+    const status = new URL(request.url).searchParams.get("status") || undefined;
+    const rows = await publicAnswers.listPublicAnswers(env.DB, userId, { status, limit: 200 });
+    return json({ answers: rows }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  const publicAnswerMatch = pathname.match(/^\/api\/public-answers\/([^/]+)$/);
+  if (publicAnswerMatch && request.method === "PATCH") {
+    const body = (await request.json().catch(() => ({}))) as {
+      question?: string;
+      answer?: string;
+      topic?: string;
+      status?: publicAnswers.PublicAnswerStatus;
+    };
+    const allowedStatuses = new Set(["candidate", "approved", "rejected", "archived"]);
+    if (body.status && !allowedStatuses.has(body.status)) {
+      return json({ error: "invalid status" }, 400, origin, allowed);
+    }
+    const row = await publicAnswers.updatePublicAnswer(
+      env.DB,
+      userId,
+      publicAnswerMatch[1]!,
+      body,
+    );
+    return row
+      ? json({ answer: row }, 200, origin, allowed, { "Cache-Control": "no-store" })
+      : json({ error: "Not found" }, 404, origin, allowed);
+  }
 
   // --- Shared assistant inbox + tasks ---
   if (pathname === "/api/assistant/notifications" && request.method === "GET") {
@@ -370,14 +401,15 @@ export async function handleOwnerDataRoutes(
     return json({ revoked: n }, 200, origin, allowed, { "Cache-Control": "no-store" });
   }
   if (pathname === "/api/export" && request.method === "GET") {
-    const [mems, nts, convs, obs] = await Promise.all([
+    const [mems, nts, convs, obs, answers] = await Promise.all([
       memories.listMemories(env.DB, userId, { includeArchived: true, limit: 100 }),
       notes.listNotes(env.DB, userId, { includeArchived: true, limit: 100 }),
       conversations.listOwnerConversations(env.DB, userId, 50),
       listPersonaObservations(env.DB, userId, { limit: 100 }),
+      publicAnswers.listPublicAnswers(env.DB, userId, { limit: 200 }),
     ]);
     return json(
-      { exportedAt: Date.now(), memories: mems, notes: nts, conversations: convs, observations: obs },
+      { exportedAt: Date.now(), memories: mems, notes: nts, conversations: convs, observations: obs, publicAnswers: answers },
       200,
       origin,
       allowed,
