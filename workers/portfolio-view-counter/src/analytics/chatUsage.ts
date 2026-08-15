@@ -120,6 +120,26 @@ export async function storeVisitorChatMessage(
     .run();
 }
 
+export async function countPublicVisitorTurns(
+  db: D1Database,
+  args: { anonymousVisitorId?: string | null; sessionId?: string | null; since: number },
+): Promise<number> {
+  if (!args.anonymousVisitorId && !args.sessionId) return 0;
+  const row = await db.prepare(
+    `SELECT COUNT(*) AS n FROM chat_usage_events
+     WHERE mode = 'public' AND status = 'ok' AND created_at >= ?
+       AND ((? IS NOT NULL AND anonymous_visitor_id = ?)
+         OR (? IS NOT NULL AND session_id = ?))`,
+  ).bind(
+    args.since,
+    args.anonymousVisitorId ?? null,
+    args.anonymousVisitorId ?? null,
+    args.sessionId ?? null,
+    args.sessionId ?? null,
+  ).first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
 export async function cleanupExpiredAnalytics(db: D1Database): Promise<{
   eventsDeleted: number;
   transcriptsDeleted: number;

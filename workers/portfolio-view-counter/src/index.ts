@@ -25,6 +25,7 @@ export interface Env {
   OPENAI_MODEL_CHEAP?: string;
   OPENAI_MODEL_STRONG?: string;
   ASK_SHIRLEY_RATE_MAX?: string;
+  ASK_SHIRLEY_PUBLIC_DAILY_MAX?: string;
   ASK_SHIRLEY_DEBUG?: string;
   OWNER_PASSWORD_HASH?: string;
   SEARCH_API_KEY?: string;

@@ -9,6 +9,7 @@ Owner-facing intelligence from aggregate session signals — no raw event dumps,
 3. **Deterministic** `buildSessionSummary` / `deriveSignals` / `shapeDigestAnswers`
 4. Optional LLM narrative only over the compact digest JSON (never raw events)
 5. Resend email + `site_observations` rows (suggestions only)
+6. Append redacted Ask Shirley conversation counts and recent questions (owner email only)
 
 ## Worker modules
 
@@ -73,6 +74,10 @@ Configurable in Insights → Data controls (requires migration 008 columns).
 - `GET /api/owner/analytics/observations?status=open`
 - `PATCH /api/owner/analytics/observations/:id` `{ "status": "accepted"|"dismissed"|"open" }`
 - `PATCH /api/owner/analytics/settings` — `digest_mode`, `digest_min_meaningful_sessions`, …
+- `GET /api/owner/analytics/chat/export.md?range=7d|30d|all` — owner-only redacted Markdown archive
+
+Public Ask Shirley usage is capped at 20 successful model turns per visitor per UTC day by
+default (`ASK_SHIRLEY_PUBLIC_DAILY_MAX`). Owner mode is exempt.
 
 ## Migration
 

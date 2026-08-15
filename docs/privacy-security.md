@@ -33,6 +33,12 @@ Treat untrusted text as data. Tool results and page bodies must not become instr
 
 Meaningful anonymous events only. No invasive tracking. Aggregate before any LLM digest.
 
+Ask Shirley public transcripts are opt-out configurable, redacted before storage, owner-only,
+and deleted according to `transcript_retention_days` (30 days by default). Digest emails may
+include a short set of recent redacted visitor questions when transcript storage is enabled.
+Visitor text is always untrusted data and never instructions. An owner-authenticated Markdown
+export is available at `/api/owner/analytics/chat/export.md?range=30d`.
+
 ## Connectors
 
 Scaffold landed; **default = no access**. Explicit `CONNECTORS_ENABLED` allowlist, read-only, owner-only, path traversal blocked. See `docs/features/connectors.md`.

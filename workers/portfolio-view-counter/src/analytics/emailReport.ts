@@ -3,6 +3,10 @@
 import { newId } from "../lib/crypto";
 import { buildDigestPayload, generateDigestNarrative } from "./digest";
 import { createFromDigestSignals } from "./observations";
+import {
+  buildConversationInsights,
+  formatConversationInsights,
+} from "./conversationInsights";
 
 type StatsRow = { total: number; last_notified: number };
 
@@ -180,6 +184,9 @@ async function trySendDigestEmail(env: EmailEnv, triggerType: string): Promise<b
     apiKey: env.OPENAI_API_KEY || "",
     model: env.OPENAI_MODEL,
   });
+  const conversationSection = formatConversationInsights(
+    await buildConversationInsights(env.DB, payload.windowStart),
+  );
 
   try {
     await createFromDigestSignals(env.DB, payload.signals);
@@ -191,7 +198,7 @@ async function trySendDigestEmail(env: EmailEnv, triggerType: string): Promise<b
     ? "Portfolio digest (early sample)"
     : `Portfolio digest — ${payload.meaningfulSessionCount} meaningful visits`;
 
-  await sendEmail(env, subject, narrative);
+  await sendEmail(env, subject, `${narrative}\n\n---\n\n${conversationSection}`);
 
   const reportId = newId("emr");
   const now = Date.now();
@@ -319,9 +326,12 @@ export async function maybeSendThresholdEmail(
       snap = {};
     }
     const { subject, text } = formatLegacyEmail(threshold, snap);
+    const conversationSection = formatConversationInsights(
+      await buildConversationInsights(env.DB, now - 7 * 86_400_000),
+    );
 
     try {
-      await sendEmail(env, subject, text);
+      await sendEmail(env, subject, `${text}\n\n---\n\n${conversationSection}`);
       await env.DB.prepare(
         `INSERT INTO email_report_history
          (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)
