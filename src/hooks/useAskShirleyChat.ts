@@ -238,7 +238,7 @@ export function useAskShirleyChat(opts?: {
         } else if (code === "upstream") {
           setError(`The model hiccuped. Retry this message${requestId ? ` · ${requestId}` : ""}.`);
         } else if (code === "quota") {
-          setError(`Ask Shirley is set up, but her API credits are empty${requestId ? ` · ${requestId}` : ""}.`);
+          setError(`i ran out of money for tokens, stop talking to me${requestId ? ` · ${requestId}` : ""}`);
         } else {
           setError(`I couldn't reach Ask Shirley. Retry this message${requestId ? ` · ${requestId}` : ""}.`);
         }
