@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist-ssr
+dist
+coverage
+playwright-report
+test-results
+blob-report
 *.local
 .env
 .env.*
