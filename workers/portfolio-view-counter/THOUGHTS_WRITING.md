@@ -7,9 +7,13 @@ Living personal archive: **Passing Thoughts** (encountered scraps) and **Writing
 ```bash
 cd workers/portfolio-view-counter
 npm run db:migrate:archive          # remote D1 migration 005
-# or: npm run db:migrate:archive:local
+npm run db:migrate:intake           # remote D1 migration 006 (intake_source)
+npm run db:migrate:visitor          # remote D1 migration 007 (visitor_thoughts)
+# or: npm run db:migrate:archive:local && npm run db:migrate:intake:local && npm run db:migrate:visitor:local
 npm run deploy
 ```
+
+Siri / Shortcuts bearer API: see `SIRI_THOUGHTS.md`.
 
 Then rebuild/publish the SPA (`scripts/publish-pages.sh --force-root` + push `main`).
 
@@ -26,12 +30,18 @@ Then rebuild/publish the SPA (`scripts/publish-pages.sh --force-root` + push `ma
 
 ## Public APIs
 
-- `GET /api/thoughts/public?limit=&exclude=&context=`
+- `GET /api/thoughts/public?limit=&exclude=&context=` — weighted passing-thought selection (legacy)
+- `GET /api/thoughts/public?filter=all|shirley|visitors&limit=` — foyer desk listing (see below)
+- `POST /api/thoughts/visitor` `{ content, displayName? }` — visitor submission (pending moderation)
 - `POST /api/thoughts/encounter` `{ id }` — aggregate only
 - `GET /api/writing`
 - `GET /api/writing/:slug`
 
 Owner mutations under `/api/owner/thoughts*` and `/api/owner/writing*` require the owner session cookie.
+
+Owner visitor moderation: `GET /api/owner/visitor-thoughts`, `POST …/:id/approve`, `POST …/:id/reject` — see `docs/features/visitor-thoughts-foyer.md`.
+
+Bearer automation API (Siri): `POST|GET /api/thoughts`, `PATCH|DELETE /api/thoughts/:id` — see `SIRI_THOUGHTS.md`.
 
 ## Encounter state
 
