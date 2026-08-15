@@ -4,6 +4,7 @@ import { TOOL_REGISTRY, executeTool } from "../src/tools/registry";
 import { searchPortfolioContent } from "../src/tools/portfolioSearch";
 import { extractCandidateObservations } from "../src/owner/persona";
 import { isSafeUrlForTest } from "./helpers";
+import { buildSafeLikePattern } from "../src/owner/searchPattern";
 
 describe("owner credential parsing", () => {
   it("parses /owner command without logging", () => {
@@ -33,6 +34,23 @@ describe("owner credential parsing", () => {
       historyHasUserMessages: true,
     });
     expect(parsed).toBeNull();
+  });
+});
+
+describe("owner retrieval search patterns", () => {
+  it("keeps long owner messages within D1's LIKE byte limit", () => {
+    const pattern = buildSafeLikePattern(
+      "ask me some questions about me and I will answer for you",
+    );
+    expect(new TextEncoder().encode(pattern).byteLength).toBeLessThanOrEqual(42);
+    expect(pattern).toBe("%ask me some questions about me and I wil%");
+  });
+
+  it("truncates multibyte text by bytes without splitting characters", () => {
+    const pattern = buildSafeLikePattern("这是一个很长的中文问题，用来测试搜索不会破坏字符");
+    expect(new TextEncoder().encode(pattern).byteLength).toBeLessThanOrEqual(42);
+    expect(pattern.startsWith("%这是一个")).toBe(true);
+    expect(pattern.endsWith("%")).toBe(true);
   });
 });
 

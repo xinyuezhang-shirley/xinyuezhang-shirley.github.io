@@ -1,6 +1,7 @@
 /** Owner conversation persistence + rolling summaries. */
 
 import { newId } from "../lib/crypto";
+import { buildSafeLikePattern } from "./searchPattern";
 
 export type ConversationRow = {
   id: string;
@@ -175,8 +176,8 @@ export async function searchOwnerConversationSummaries(
   query: string,
   limit = 5,
 ): Promise<ConversationRow[]> {
-  const q = query.trim().slice(0, 200);
-  const like = q ? `%${q.replace(/[%_]/g, "")}%` : "%";
+  const q = query.trim();
+  const like = q ? buildSafeLikePattern(q) : "%";
   return (
     (
       await db

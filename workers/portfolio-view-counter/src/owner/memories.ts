@@ -1,6 +1,7 @@
 /** Memory CRUD — owner-private only. Never expose via public routes. */
 
 import { newId } from "../lib/crypto";
+import { buildSafeLikePattern } from "./searchPattern";
 
 export type MemoryRow = {
   id: string;
@@ -142,9 +143,9 @@ export async function searchMemories(
   query: string,
   limit = 8,
 ): Promise<MemoryRow[]> {
-  const q = query.trim().slice(0, 200);
+  const q = query.trim();
   if (!q) return listMemories(db, userId, { limit });
-  const like = `%${q.replace(/[%_]/g, "")}%`;
+  const like = buildSafeLikePattern(q);
   return (
     (
       await db
