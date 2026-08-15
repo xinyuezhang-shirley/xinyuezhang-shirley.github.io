@@ -28,6 +28,14 @@ import { planTools, runToolPlan } from "../tools/plan";
 import { recordChatUsage, storeVisitorChatMessage } from "../analytics/chatUsage";
 import { countPublicVisitorTurns } from "../analytics/chatUsage";
 import { newId } from "../lib/crypto";
+import {
+  buildInterviewGuide,
+  createPublicAnswerCandidate,
+  findLastAssistantQuestion,
+  formatApprovedAnswersForPrompt,
+  isInterviewConversation,
+  searchApprovedPublicAnswers,
+} from "../owner/publicAnswers";
 
 export type AskShirleyEnv = {
   DB: D1Database;
@@ -235,7 +243,11 @@ export async function handleAskShirley(
   const historyHasUserMessages = history.some((h) => h.role === "user");
 
   // --- Owner auth interception (never to LLM / transcript) ---
-  const authAttempt = parseOwnerCredentialAttempt(message, { historyHasUserMessages });
+  // A valid owner session must never reinterpret a normal first message as a password.
+  let identity = await resolveIdentity(env, request);
+  const authAttempt = identity.role === "public"
+    ? parseOwnerCredentialAttempt(message, { historyHasUserMessages })
+    : null;
   if (authAttempt) {
     const auth = await authenticateOwner(env, request, authAttempt.credential);
     if (auth.ok) {
@@ -290,8 +302,6 @@ export async function handleAskShirley(
     }
     // First-message failed verify → fall through as a normal chat message.
   }
-
-  let identity = await resolveIdentity(env, request);
 
   if (identity.role === "public") {
     const configuredMax = Number.parseInt(env.ASK_SHIRLEY_PUBLIC_DAILY_MAX || "20", 10);
@@ -369,6 +379,8 @@ export async function handleAskShirley(
   let systemPrompt: string;
   let requestId = "";
   let modelId = model;
+  let approvedAnswerContext = "";
+  let interviewGuide = "";
 
   try {
     if (identity.role === "owner" && identity.userId && conversationId) {
@@ -378,6 +390,36 @@ export async function handleAskShirley(
         content: message,
       });
       userMessageId = saved.id;
+
+      if (isInterviewConversation(history, message)) {
+        try {
+          const priorQuestion = findLastAssistantQuestion(history);
+          if (priorQuestion && message.length >= 12) {
+            await createPublicAnswerCandidate(env.DB, identity.userId, {
+              question: priorQuestion,
+              answer: message,
+              sourceConversationId: conversationId,
+              sourceMessageId: userMessageId,
+            });
+          }
+          interviewGuide = await buildInterviewGuide(env.DB, identity.userId);
+        } catch (interviewErr) {
+          console.error(JSON.stringify({
+            event: "ask_interview_capture_failed",
+            code: interviewErr instanceof Error ? interviewErr.message.slice(0, 160) : "unknown",
+          }));
+        }
+      }
+    }
+
+    try {
+      const approvedAnswers = await searchApprovedPublicAnswers(env.DB, message, 3);
+      approvedAnswerContext = formatApprovedAnswersForPrompt(approvedAnswers);
+    } catch (answerSearchErr) {
+      console.error(JSON.stringify({
+        event: "ask_public_answer_search_failed",
+        code: answerSearchErr instanceof Error ? answerSearchErr.message.slice(0, 160) : "unknown",
+      }));
     }
 
     agentResult = await runAskShirleyAgent({
@@ -424,7 +466,9 @@ export async function handleAskShirley(
       identity.role === "owner"
         ? ownerModeSystemAddon(identity)
         : publicModeSystemAddon();
-    systemPrompt = `${agentResult.systemPrompt}\n\n${modeAddon}`;
+    systemPrompt = [agentResult.systemPrompt, approvedAnswerContext, interviewGuide, modeAddon]
+      .filter(Boolean)
+      .join("\n\n");
   } catch (prepErr) {
     const code = prepErr instanceof Error ? prepErr.message : "prep_failed";
     console.error(

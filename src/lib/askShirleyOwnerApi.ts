@@ -112,6 +112,15 @@ export type PersonaObservation = {
   created_at: number;
 };
 
+export type PublicAnswer = {
+  id: string;
+  question: string;
+  answer: string;
+  topic: string;
+  status: "candidate" | "approved" | "rejected" | "archived";
+  updated_at: number;
+};
+
 async function ownerFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const base = askShirleyEndpointBase();
   if (!base) throw new Error("no_endpoint");
@@ -187,6 +196,21 @@ export async function patchPersonaObservation(
   patch: { status?: string; observation?: string },
 ): Promise<void> {
   await ownerFetch(`/api/persona/observations/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function listPublicAnswers(): Promise<PublicAnswer[]> {
+  const data = await ownerFetch<{ answers: PublicAnswer[] }>("/api/public-answers");
+  return data.answers || [];
+}
+
+export async function patchPublicAnswer(
+  id: string,
+  patch: { question?: string; answer?: string; topic?: string; status?: PublicAnswer["status"] },
+): Promise<void> {
+  await ownerFetch(`/api/public-answers/${id}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
   });
