@@ -32,6 +32,8 @@ Shared intelligence layer for the personal digital ecosystem — website chat is
 - The browser enforces a 45-second timeout, automatically retries one transient failure, and offers a manual retry without duplicating the user's message.
 - OpenAI requests retry once for 408, 429, and 5xx responses. Server failures carry a request ID into the UI for diagnosis.
 - Migration `011_assistant_brain.sql` adds owner-only notifications and tasks under `/api/assistant/*`.
+- Migration `014_learning_and_devices.sql` adds owner correction feedback plus revocable, scoped device credentials. LumiPet uses the same owner conversation/runtime and polls the shared notification inbox; tokens are shown once and stored in macOS Keychain.
+- Owner replies expose a “Not quite me” correction loop. Learning inbox review combines corrections, interview-answer candidates, and meaningful site signals; it never auto-publishes a correction.
 - Memories are typed as `recorded`, `preference`, `episodic`, or `inferred`. Inferred memories default to `candidate`; recorded statements and explicit preferences default to `approved`.
 - Connected sources remain opt-in and default-deny. Calendar/Reminders in LumiPet are local and permission-gated; Gmail/Slack/Drive require explicit connector credentials and are not silently enabled.
 

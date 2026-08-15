@@ -121,6 +121,16 @@ export type PublicAnswer = {
   updated_at: number;
 };
 
+export type LearningInboxItem = {
+  id: string;
+  kind: "correction" | "public_answer" | "site_signal";
+  label: string;
+  summary: string | null;
+  context: string | null;
+  status: string;
+  created_at: number;
+};
+
 async function ownerFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const base = askShirleyEndpointBase();
   if (!base) throw new Error("no_endpoint");
@@ -218,6 +228,28 @@ export async function patchPublicAnswer(
 
 export async function clearPersonaLearning(): Promise<void> {
   await ownerFetch("/api/persona/clear", { method: "POST", body: "{}" });
+}
+
+export async function submitLearningFeedback(input: {
+  responseText: string;
+  feedbackType: string;
+  correctionText?: string;
+  conversationId?: string | null;
+}): Promise<void> {
+  await ownerFetch("/api/learning/feedback", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function listLearningInbox(): Promise<LearningInboxItem[]> {
+  const data = await ownerFetch<{ items: LearningInboxItem[] }>("/api/learning/inbox");
+  return data.items || [];
+}
+
+export async function createLumiPetCredential(): Promise<string> {
+  const data = await ownerFetch<{ device: { token: string } }>("/api/devices", {
+    method: "POST",
+    body: JSON.stringify({ name: "LumiPet" }),
+  });
+  return data.device.token;
 }
 
 export async function exportOwnerData(): Promise<unknown> {

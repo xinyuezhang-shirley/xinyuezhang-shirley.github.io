@@ -11,6 +11,7 @@ import { allowRequest } from "../lib/rateLimit";
 import {
   authenticateOwner,
   parseOwnerCredentialAttempt,
+  resolveDeviceIdentity,
   resolveIdentity,
   type TrustedIdentity,
 } from "../lib/auth";
@@ -58,7 +59,7 @@ export type AskShirleyEnv = {
 
 const MAX_MESSAGE_CHARS = 1500;
 const MAX_HISTORY_TURNS = 28;
-const CLIENT_DEVICE_VALUES = new Set(["cyberdeck", "watch", "voice", "web"]);
+const CLIENT_DEVICE_VALUES = new Set(["cyberdeck", "watch", "voice", "web", "desktop-pet"]);
 
 function parseClientDevice(request: Request): string | null {
   const raw = request.headers.get("X-Client-Device")?.trim().toLowerCase();
@@ -245,6 +246,9 @@ export async function handleAskShirley(
   // --- Owner auth interception (never to LLM / transcript) ---
   // A valid owner session must never reinterpret a normal first message as a password.
   let identity = await resolveIdentity(env, request);
+  if (identity.role !== "owner" && clientDevice) {
+    identity = await resolveDeviceIdentity(env, request, "ask");
+  }
   const authAttempt = identity.role === "public"
     ? parseOwnerCredentialAttempt(message, { historyHasUserMessages })
     : null;

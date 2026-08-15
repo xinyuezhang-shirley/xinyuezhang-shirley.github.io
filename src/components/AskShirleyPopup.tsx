@@ -122,7 +122,7 @@ export function AskShirleyPopup({ open, onOpen, onClose }: Props) {
       />
 
       <div className="ask-popup__body">
-        <AskMessageList messages={messages} isTyping={isTyping} compact />
+        <AskMessageList messages={messages} isTyping={isTyping} compact ownerMode={owner.ownerMode} />
         {error && <div className="ask-error" role="alert">{error}{" "}{retryFailed && <button type="button" className="ask-text-btn" onClick={retryFailed}>Retry</button>}</div>}
       </div>
 

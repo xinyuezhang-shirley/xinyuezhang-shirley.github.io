@@ -25,9 +25,10 @@ type MessageListProps = {
   messages: AskShirleyChatMessage[];
   isTyping: boolean;
   compact?: boolean;
+  ownerMode?: boolean;
 };
 
-export function AskMessageList({ messages, isTyping, compact }: MessageListProps) {
+export function AskMessageList({ messages, isTyping, compact, ownerMode }: MessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -59,6 +60,28 @@ export function AskMessageList({ messages, isTyping, compact }: MessageListProps
             <span aria-hidden="true">{formatTime(m.createdAt)}</span>
           </div>
           <div className="ask-msg__bubble">{m.content}</div>
+          {ownerMode && m.role === "assistant" && (
+            <div className="ask-owner__item-actions">
+              <button
+                type="button"
+                className="ask-text-btn ask-text-btn--subtle"
+                onClick={() => {
+                  const correction = window.prompt("What should Ask Shirley understand or say instead?");
+                  if (!correction?.trim()) return;
+                  void import("@/lib/askShirleyOwnerApi").then(({ getOwnerConversationId, submitLearningFeedback }) =>
+                    submitLearningFeedback({
+                      responseText: m.content,
+                      feedbackType: "missing_nuance",
+                      correctionText: correction.trim(),
+                      conversationId: getOwnerConversationId(),
+                    }),
+                  );
+                }}
+              >
+                Not quite me
+              </button>
+            </div>
+          )}
         </article>
       ))}
       {isTyping && (
@@ -355,4 +378,3 @@ export function AskComposer({
     </form>
   );
 }
-

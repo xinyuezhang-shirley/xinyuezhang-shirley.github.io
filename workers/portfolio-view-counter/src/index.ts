@@ -197,7 +197,13 @@ export default {
         if (archiveEarly) return archiveEarly;
       }
 
-      if (!isOriginAllowed(origin, allowed)) {
+      const bearerDeviceRequest =
+        request.headers.has("Authorization") &&
+        request.headers.get("X-Client-Device") === "desktop-pet" &&
+        (url.pathname === "/api/ask-shirley" ||
+          url.pathname.startsWith("/api/assistant/") ||
+          url.pathname.startsWith("/api/learning/"));
+      if (!isOriginAllowed(origin, allowed) && !bearerDeviceRequest) {
         return json({ ok: false }, 403, origin, allowed);
       }
 
@@ -250,6 +256,8 @@ export default {
             SEARCH_PROVIDER: env.SEARCH_PROVIDER,
             PRIVATE_MEDIA: env.PRIVATE_MEDIA,
             PUBLIC_MEDIA: env.PUBLIC_MEDIA,
+            CONNECTORS_ENABLED: env.CONNECTORS_ENABLED,
+            CONNECTOR_FILESYSTEM_ALLOWLIST_PATHS: env.CONNECTOR_FILESYSTEM_ALLOWLIST_PATHS,
           },
           json,
         );
