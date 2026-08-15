@@ -32,7 +32,9 @@ export type AskShirleyEnv = {
   DB: D1Database;
   ALLOWED_ORIGIN: string;
   OPENAI_API_KEY: string;
-  OPENAI_MODEL: string;
+  OPENAI_MODEL?: string;
+  OPENAI_MODEL_CHEAP?: string;
+  OPENAI_MODEL_STRONG?: string;
   ASK_SHIRLEY_RATE_MAX?: string;
   ASK_SHIRLEY_DEBUG?: string;
   OWNER_PASSWORD_HASH?: string;
@@ -138,6 +140,9 @@ function mutationConfirmations(
       out.push(
         `Saved as a ${vis} thought${id ? ` (${id})` : ""}${body ? `: "${body}${body.length >= 120 ? "..." : ""}"` : "."} Open /thoughts/passing to see it.`,
       );
+    } else if (r.name === "save_memory") {
+      const type = String(data.memory_type || "recorded");
+      out.push(`I remembered that as ${type === "preference" ? "a preference" : "something you explicitly told me"}.`);
     } else if (r.name === "set_thought_visibility" || r.name === "archive_thought" || r.name === "resurface_thought") {
       out.push(
         `Thought is now ${String(data.visibility || "updated")}${data.id ? ` (${data.id})` : ""}.`,
@@ -340,6 +345,8 @@ export async function handleAskShirley(
       userId: identity.userId,
       env: {
         OPENAI_MODEL: env.OPENAI_MODEL,
+        OPENAI_MODEL_CHEAP: env.OPENAI_MODEL_CHEAP,
+        OPENAI_MODEL_STRONG: env.OPENAI_MODEL_STRONG,
         ASK_SHIRLEY_DEBUG: env.ASK_SHIRLEY_DEBUG,
       },
       retrieveOwner:
@@ -392,13 +399,28 @@ export async function handleAskShirley(
 
   try {
     const started = Date.now();
-    const result = await askShirleyWithOpenAI({
-      apiKey: env.OPENAI_API_KEY,
-      model: modelId,
-      systemPrompt,
-      history,
-      message,
-    });
+    let result: Awaited<ReturnType<typeof askShirleyWithOpenAI>>;
+    try {
+      result = await askShirleyWithOpenAI({
+        apiKey: env.OPENAI_API_KEY,
+        model: modelId,
+        systemPrompt,
+        history,
+        message,
+      });
+    } catch (primaryError) {
+      const fallbackModel = (env.OPENAI_MODEL_CHEAP || "gpt-4.1-mini").trim();
+      if (modelId === fallbackModel) throw primaryError;
+      console.warn(JSON.stringify({ event: "ask_model_fallback", requestId, from: modelId, to: fallbackModel }));
+      modelId = fallbackModel;
+      result = await askShirleyWithOpenAI({
+        apiKey: env.OPENAI_API_KEY,
+        model: modelId,
+        systemPrompt,
+        history,
+        message,
+      });
+    }
     const latencyMs = Date.now() - started;
     const toolNames = toolRun.results.map((r) => r.name);
     const estimatedCostUsd = estimateCost(result.usage, modelId);
@@ -598,9 +620,16 @@ export async function handleAskShirley(
     } catch {
       /* ignore */
     }
+    const quotaExhausted = code === "openai_insufficient_quota";
     return json(
-      { error: "Could not generate a reply. Try again.", code: "upstream" },
-      502,
+      {
+        error: quotaExhausted
+          ? "Ask Shirley's API credits are exhausted."
+          : "Could not generate a reply. Try again.",
+        code: quotaExhausted ? "quota" : "upstream",
+        requestId,
+      },
+      quotaExhausted ? 503 : 502,
       origin,
       allowed,
     );

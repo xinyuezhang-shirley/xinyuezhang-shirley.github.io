@@ -11,7 +11,7 @@ import { AskShirleyOwnerChrome } from "@/components/AskShirleyOwnerChrome";
 
 export default function AskShirley() {
   const owner = useOwnerSession();
-  const { messages, isTyping, error, sendMessage, clearChat } = useAskShirleyChat({
+  const { messages, isTyping, error, sendMessage, clearChat, retryFailed } = useAskShirleyChat({
     onOwnerModeChange: (active) => {
       if (active) owner.markOwnerActive();
       else owner.markOwnerInactive();
@@ -65,9 +65,10 @@ export default function AskShirley() {
 
         <AskMessageList messages={messages} isTyping={isTyping} />
         {error && (
-          <p className="ask-error" role="alert" style={{ margin: "0 1.25rem 0.75rem" }}>
-            {error}
-          </p>
+          <div className="ask-error" role="alert" style={{ margin: "0 1.25rem 0.75rem" }}>
+            {error}{" "}
+            {retryFailed && <button type="button" className="ask-text-btn" onClick={retryFailed}>Retry</button>}
+          </div>
         )}
 
         <div className="ask-main__composer">

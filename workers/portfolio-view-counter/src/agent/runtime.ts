@@ -14,6 +14,8 @@ import type { ProvenanceRef } from "./provenance";
 
 export type AskShirleyAgentEnv = {
   OPENAI_MODEL?: string;
+  OPENAI_MODEL_CHEAP?: string;
+  OPENAI_MODEL_STRONG?: string;
   ASK_SHIRLEY_DEBUG?: string;
 };
 
@@ -93,6 +95,8 @@ function buildIntelligenceBlock(args: {
   sections.push(
     "",
     `Intent: ${args.intent.kind} | retrieval: ${args.intent.needsRetrieval} | tools: ${args.intent.needsTools} | complexity: ${args.intent.complexity}`,
+    "",
+    "Answer-quality rule: conversational voice must never become under-answering. For factual, project, research, advice, or owner-action requests, give the useful answer first with enough concrete detail to satisfy the request; then sound like Shirley. Casual turns can stay light.",
   );
 
   return sections.join("\n");
@@ -107,6 +111,8 @@ export async function runAskShirleyAgent(
     complexity: intent.complexity,
     kind: intent.kind,
     openaiModel: args.env.OPENAI_MODEL,
+    cheapModel: args.env.OPENAI_MODEL_CHEAP,
+    strongModel: args.env.OPENAI_MODEL_STRONG,
   });
 
   let siteHits: DocumentSearchHit[] = [];

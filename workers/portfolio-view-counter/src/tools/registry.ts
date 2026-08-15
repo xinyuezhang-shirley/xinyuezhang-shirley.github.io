@@ -80,6 +80,7 @@ const saveMemoryInput = z.object({
   content: z.string().min(1).max(4000),
   category: z.string().max(64).optional(),
   importance: z.number().min(0).max(1).optional(),
+  memoryType: z.enum(["recorded", "preference", "episodic", "inferred"]).optional(),
 });
 
 const memoryIdInput = z.object({ id: z.string().min(1).max(80) });
@@ -717,6 +718,7 @@ export async function executeTool(
           content: String(args.content),
           category: typeof args.category === "string" ? args.category : null,
           importance: typeof args.importance === "number" ? args.importance : undefined,
+          memoryType: typeof args.memoryType === "string" ? args.memoryType as memories.MemoryRow["memory_type"] : undefined,
           sourceConversationId: ctx.conversationId,
         });
         break;

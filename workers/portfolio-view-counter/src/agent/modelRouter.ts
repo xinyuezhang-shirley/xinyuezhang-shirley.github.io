@@ -31,18 +31,22 @@ export function pickModel(args: {
   complexity: IntentComplexity;
   kind: IntentKind;
   openaiModel?: string;
+  cheapModel?: string;
+  strongModel?: string;
 }): ModelChoice {
   const configured = (args.openaiModel || "").trim();
+  const cheap = (args.cheapModel || "").trim() || CHEAP_DEFAULT;
+  const strong = (args.strongModel || "").trim() || STRONG_DEFAULT;
 
   if (args.kind === "casual" && args.complexity === "low") {
-    return { tier: "cheap", modelId: configured || CHEAP_DEFAULT };
+    return { tier: "cheap", modelId: configured || cheap };
   }
 
   if (args.complexity === "high" || args.kind === "owner_action" || args.kind === "external") {
-    return { tier: "strong", modelId: configured || STRONG_DEFAULT };
+    return { tier: "strong", modelId: configured || strong };
   }
 
-  return { tier: "cheap", modelId: configured || CHEAP_DEFAULT };
+  return { tier: "cheap", modelId: configured || cheap };
 }
 
 export function estimateCost(usage: TokenUsage, modelId: string): number {

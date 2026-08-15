@@ -163,31 +163,52 @@ export async function askShirleyWithOpenAI(args: {
   }
   input.push({ role: "user", content: args.message });
 
-  const res = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${args.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: args.model,
-      temperature: 0.8,
-      max_output_tokens: 900,
-      input,
-      text: {
-        format: {
-          type: "json_schema",
-          name: "ask_shirley_turn",
-          strict: true,
-          schema: RESPONSE_SCHEMA,
-        },
+  const requestBody = JSON.stringify({
+    model: args.model,
+    max_output_tokens: 1200,
+    input,
+    text: {
+      format: {
+        type: "json_schema",
+        name: "ask_shirley_turn",
+        strict: true,
+        schema: RESPONSE_SCHEMA,
       },
-    }),
+    },
   });
 
-  if (!res.ok) {
-    console.error(`openai_responses_failed status=${res.status}`);
-    throw new Error(`openai_http_${res.status}`);
+  let res: Response | null = null;
+  let failureCode: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${args.apiKey}`,
+        "Content-Type": "application/json",
+        "X-Client-Request-Id": crypto.randomUUID(),
+      },
+      body: requestBody,
+    });
+    if (!res.ok) {
+      const payload = await res.clone().json().catch(() => null) as {
+        error?: { type?: string; code?: string };
+      } | null;
+      const upstreamCode = payload?.error?.code || payload?.error?.type || "";
+      if (upstreamCode === "credit_balance_exhausted" || upstreamCode === "insufficient_quota") {
+        failureCode = "openai_insufficient_quota";
+      }
+    }
+    const retryable =
+      failureCode !== "openai_insufficient_quota" &&
+      (res.status === 408 || res.status === 429 || res.status >= 500);
+    if (res.ok || !retryable || attempt === 1) break;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  }
+
+  if (!res || !res.ok) {
+    const status = res?.status ?? 0;
+    console.error(JSON.stringify({ event: "openai_responses_failed", status, model: args.model }));
+    throw new Error(failureCode || `openai_http_${status}`);
   }
 
   const payload: unknown = await res.json();

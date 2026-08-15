@@ -9,6 +9,10 @@ export type MemoryRow = {
   category: string | null;
   importance: number;
   confidence: number;
+  memory_type: "recorded" | "preference" | "episodic" | "inferred";
+  status: "candidate" | "approved" | "rejected" | "archived";
+  evidence_json: string | null;
+  last_confirmed_at: number | null;
   source_message_id: string | null;
   source_conversation_id: string | null;
   created_at: number;
@@ -21,6 +25,9 @@ export type MemoryInput = {
   category?: string | null;
   importance?: number;
   confidence?: number;
+  memoryType?: MemoryRow["memory_type"];
+  status?: MemoryRow["status"];
+  evidence?: string[];
   sourceMessageId?: string | null;
   sourceConversationId?: string | null;
 };
@@ -41,12 +48,15 @@ export async function createMemory(
   const category = input.category?.trim().slice(0, 64) || null;
   const importance = clamp01(input.importance ?? 0.5, 0.5);
   const confidence = clamp01(input.confidence ?? 0.8, 0.8);
+  const memoryType = input.memoryType ?? (category === "preference" ? "preference" : "recorded");
+  const status = input.status ?? (memoryType === "inferred" ? "candidate" : "approved");
+  const evidenceJson = input.evidence?.length ? JSON.stringify(input.evidence.slice(0, 20)) : null;
 
   await db
     .prepare(
       `INSERT INTO memories
-       (id, user_id, content, category, importance, confidence, source_message_id, source_conversation_id, embedding, created_at, updated_at, archived_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL)`,
+       (id, user_id, content, category, importance, confidence, memory_type, status, evidence_json, last_confirmed_at, source_message_id, source_conversation_id, embedding, created_at, updated_at, archived_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL)`,
     )
     .bind(
       id,
@@ -55,6 +65,10 @@ export async function createMemory(
       category,
       importance,
       confidence,
+      memoryType,
+      status,
+      evidenceJson,
+      status === "approved" ? now : null,
       input.sourceMessageId ?? null,
       input.sourceConversationId ?? null,
       now,
@@ -73,6 +87,10 @@ export async function createMemory(
     category,
     importance,
     confidence,
+    memory_type: memoryType,
+    status,
+    evidence_json: evidenceJson,
+    last_confirmed_at: status === "approved" ? now : null,
     source_message_id: input.sourceMessageId ?? null,
     source_conversation_id: input.sourceConversationId ?? null,
     created_at: now,
@@ -93,6 +111,7 @@ export async function listMemories(
         await db
           .prepare(
             `SELECT id, user_id, content, category, importance, confidence,
+                    memory_type, status, evidence_json, last_confirmed_at,
                     source_message_id, source_conversation_id, created_at, updated_at, archived_at
              FROM memories WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?`,
           )
@@ -106,8 +125,9 @@ export async function listMemories(
       await db
         .prepare(
           `SELECT id, user_id, content, category, importance, confidence,
+                  memory_type, status, evidence_json, last_confirmed_at,
                   source_message_id, source_conversation_id, created_at, updated_at, archived_at
-           FROM memories WHERE user_id = ? AND archived_at IS NULL
+           FROM memories WHERE user_id = ? AND archived_at IS NULL AND status = 'approved'
            ORDER BY importance DESC, updated_at DESC LIMIT ?`,
         )
         .bind(userId, limit)
@@ -130,9 +150,10 @@ export async function searchMemories(
       await db
         .prepare(
           `SELECT id, user_id, content, category, importance, confidence,
+                  memory_type, status, evidence_json, last_confirmed_at,
                   source_message_id, source_conversation_id, created_at, updated_at, archived_at
            FROM memories
-           WHERE user_id = ? AND archived_at IS NULL
+           WHERE user_id = ? AND archived_at IS NULL AND status = 'approved'
              AND (content LIKE ? OR IFNULL(category, '') LIKE ?)
            ORDER BY importance DESC, updated_at DESC
            LIMIT ?`,
@@ -152,6 +173,7 @@ export async function getMemory(
     (await db
       .prepare(
         `SELECT id, user_id, content, category, importance, confidence,
+                memory_type, status, evidence_json, last_confirmed_at,
                 source_message_id, source_conversation_id, created_at, updated_at, archived_at
          FROM memories WHERE id = ? AND user_id = ? LIMIT 1`,
       )
