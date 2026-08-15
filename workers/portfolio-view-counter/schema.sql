@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS memories (
   category TEXT,
   importance REAL NOT NULL DEFAULT 0.5,
   confidence REAL NOT NULL DEFAULT 0.8,
+  memory_type TEXT NOT NULL DEFAULT 'recorded',
+  status TEXT NOT NULL DEFAULT 'approved',
+  evidence_json TEXT,
+  last_confirmed_at INTEGER,
   source_message_id TEXT,
   source_conversation_id TEXT,
   embedding TEXT,
@@ -93,6 +97,20 @@ CREATE TABLE IF NOT EXISTS memories (
 );
 
 CREATE INDEX IF NOT EXISTS memories_user_active ON memories (user_id, archived_at, updated_at);
+
+CREATE TABLE IF NOT EXISTS assistant_notifications (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL,
+  body TEXT NOT NULL, action_url TEXT, actions_json TEXT, priority TEXT NOT NULL DEFAULT 'normal',
+  status TEXT NOT NULL DEFAULT 'unread', occurred_at INTEGER NOT NULL, created_at INTEGER NOT NULL, read_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_notifications_user_status ON assistant_notifications(user_id, status, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS assistant_tasks (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, notes TEXT,
+  source TEXT NOT NULL DEFAULT 'ask_shirley', due_at INTEGER, status TEXT NOT NULL DEFAULT 'open',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, completed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_tasks_user_status_due ON assistant_tasks(user_id, status, due_at);
 
 CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,

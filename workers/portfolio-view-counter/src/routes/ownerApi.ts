@@ -22,6 +22,7 @@ import {
   updatePersonaObservation,
 } from "../owner/persona";
 import { allowRequest } from "../lib/rateLimit";
+import * as assistant from "../owner/assistant";
 
 export type OwnerApiEnv = {
   DB: D1Database;
@@ -145,6 +146,7 @@ export async function handleOwnerDataRoutes(
     "/api/notes",
     "/api/conversations",
     "/api/persona",
+    "/api/assistant",
   ];
   if (!privatePrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return null;
@@ -153,6 +155,45 @@ export async function handleOwnerDataRoutes(
   const gate = await requireOwner(env, request, json);
   if (gate instanceof Response) return gate;
   const userId = gate.identity.userId!;
+
+  // --- Shared assistant inbox + tasks ---
+  if (pathname === "/api/assistant/notifications" && request.method === "GET") {
+    const status = new URL(request.url).searchParams.get("status") || "unread";
+    const rows = await assistant.listAssistantNotifications(env.DB, userId, status);
+    return json({ notifications: rows }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  if (pathname === "/api/assistant/notifications" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as assistant.AssistantNotificationInput;
+    if (!body.title?.trim() || !body.body?.trim() || !body.source?.trim()) {
+      return json({ error: "source, title, and body required", code: "invalid_notification" }, 400, origin, allowed);
+    }
+    const row = await assistant.createAssistantNotification(env.DB, userId, body);
+    return json({ notification: row }, 201, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  const notificationMatch = pathname.match(/^\/api\/assistant\/notifications\/([^/]+)$/);
+  if (notificationMatch && request.method === "PATCH") {
+    const body = (await request.json().catch(() => ({}))) as { status?: "read" | "dismissed" };
+    if (body.status !== "read" && body.status !== "dismissed") return json({ error: "invalid status" }, 400, origin, allowed);
+    const ok = await assistant.markAssistantNotification(env.DB, userId, notificationMatch[1]!, body.status);
+    return ok ? json({ ok: true }, 200, origin, allowed) : json({ error: "Not found" }, 404, origin, allowed);
+  }
+  if (pathname === "/api/assistant/tasks" && request.method === "GET") {
+    const status = new URL(request.url).searchParams.get("status") || "open";
+    const rows = await assistant.listAssistantTasks(env.DB, userId, status);
+    return json({ tasks: rows }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  if (pathname === "/api/assistant/tasks" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as { title?: string; notes?: string; source?: string; dueAt?: number | null };
+    if (!body.title?.trim()) return json({ error: "title required" }, 400, origin, allowed);
+    const row = await assistant.createAssistantTask(env.DB, userId, { title: body.title, notes: body.notes, source: body.source, dueAt: body.dueAt });
+    return json({ task: row }, 201, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  const taskMatch = pathname.match(/^\/api\/assistant\/tasks\/([^/]+)$/);
+  if (taskMatch && request.method === "PATCH") {
+    const body = (await request.json().catch(() => ({}))) as { status?: "open" | "completed" | "dismissed"; title?: string; notes?: string; dueAt?: number | null };
+    const row = await assistant.updateAssistantTask(env.DB, userId, taskMatch[1]!, body);
+    return row ? json({ task: row }, 200, origin, allowed) : json({ error: "Not found" }, 404, origin, allowed);
+  }
 
   // --- Memories ---
   if (pathname === "/api/memories" && request.method === "GET") {
@@ -164,6 +205,8 @@ export async function handleOwnerDataRoutes(
       content?: string;
       category?: string;
       importance?: number;
+      memoryType?: memories.MemoryRow["memory_type"];
+      status?: memories.MemoryRow["status"];
     };
     if (!body.content?.trim()) {
       return json({ error: "content required" }, 400, origin, allowed);
@@ -172,6 +215,8 @@ export async function handleOwnerDataRoutes(
       content: body.content,
       category: body.category,
       importance: body.importance,
+      memoryType: body.memoryType,
+      status: body.status,
     });
     return json({ memory: row }, 201, origin, allowed, { "Cache-Control": "no-store" });
   }

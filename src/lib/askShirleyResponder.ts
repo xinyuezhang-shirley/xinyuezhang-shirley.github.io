@@ -135,27 +135,42 @@ async function callAskShirleyApi(
 
   const isAuthCommand = looksLikeOwnerAuthCommand(message);
 
-  const res = await fetch(`${base}/api/ask-shirley`, {
-    method: "POST",
-    mode: "cors",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    signal: args.signal,
-    body: JSON.stringify({
-      message,
-      history: isAuthCommand ? [] : historyForApi(args.messages),
-      conversationId: getOwnerConversationId(),
-      analyticsVisitorId: getAnalyticsIds().visitorId,
-      analyticsSessionId: getAnalyticsIds().sessionId,
-      pagePath: typeof window !== "undefined" ? window.location.pathname : null,
-    }),
-  });
+  const timeout = new AbortController();
+  const timeoutId = window.setTimeout(() => timeout.abort("timeout"), 45_000);
+  const forwardAbort = () => timeout.abort("cancelled");
+  args.signal?.addEventListener("abort", forwardAbort, { once: true });
+  let res: Response;
+  try {
+    res = await fetch(`${base}/api/ask-shirley`, {
+      method: "POST",
+      mode: "cors",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      signal: timeout.signal,
+      body: JSON.stringify({
+        message,
+        history: isAuthCommand ? [] : historyForApi(args.messages),
+        conversationId: getOwnerConversationId(),
+        analyticsVisitorId: getAnalyticsIds().visitorId,
+        analyticsSessionId: getAnalyticsIds().sessionId,
+        pagePath: typeof window !== "undefined" ? window.location.pathname : null,
+      }),
+    });
+  } catch (error) {
+    if (args.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (timeout.signal.aborted) throw new Error("timeout");
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+    args.signal?.removeEventListener("abort", forwardAbort);
+  }
 
   if (!res.ok) {
     let code = `http_${res.status}`;
     try {
-      const errBody = (await res.json()) as { code?: string; error?: string };
+      const errBody = (await res.json()) as { code?: string; error?: string; requestId?: string };
       if (errBody.code) code = errBody.code;
+      if (errBody.requestId) code = `${code}:${errBody.requestId}`;
     } catch {
       /* ignore */
     }

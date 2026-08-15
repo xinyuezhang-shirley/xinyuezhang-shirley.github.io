@@ -31,7 +31,8 @@ function ownerMemoryIntent(message: string): PlannedTool | null {
   const m = message.trim();
   if (/^(remember that|remember:|save this|keep this as a preference)\b/i.test(m)) {
     const content = m.replace(/^(remember that|remember:|save this for later|save this|keep this as a preference)\s*/i, "").trim() || m;
-    return { name: "save_memory", args: { content, category: "preference" } };
+    const preference = /^keep this as a preference\b/i.test(m) || /\b(i prefer|my preference|i like|i dislike)\b/i.test(content);
+    return { name: "save_memory", args: { content, category: preference ? "preference" : "recorded", memoryType: preference ? "preference" : "recorded" } };
   }
   if (/\b(what do you remember|show me (the )?memories|list memories)\b/i.test(m)) {
     const q = m.replace(/.*(?:about|related to)\s+/i, "").trim() || m;

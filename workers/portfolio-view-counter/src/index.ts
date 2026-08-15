@@ -22,6 +22,8 @@ export interface Env {
   DEV_RESET_SECRET?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
+  OPENAI_MODEL_CHEAP?: string;
+  OPENAI_MODEL_STRONG?: string;
   ASK_SHIRLEY_RATE_MAX?: string;
   ASK_SHIRLEY_DEBUG?: string;
   OWNER_PASSWORD_HASH?: string;

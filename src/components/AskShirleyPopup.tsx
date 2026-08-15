@@ -19,7 +19,7 @@ type Props = {
 export function AskShirleyPopup({ open, onOpen, onClose }: Props) {
   const location = useLocation();
   const owner = useOwnerSession();
-  const { messages, isTyping, error, sendMessage, clearChat } = useAskShirleyChat({
+  const { messages, isTyping, error, sendMessage, clearChat, retryFailed } = useAskShirleyChat({
     onOwnerModeChange: (active) => {
       if (active) owner.markOwnerActive();
       else owner.markOwnerInactive();
@@ -123,7 +123,7 @@ export function AskShirleyPopup({ open, onOpen, onClose }: Props) {
 
       <div className="ask-popup__body">
         <AskMessageList messages={messages} isTyping={isTyping} compact />
-        {error && <p className="ask-error" role="alert">{error}</p>}
+        {error && <div className="ask-error" role="alert">{error}{" "}{retryFailed && <button type="button" className="ask-text-btn" onClick={retryFailed}>Retry</button>}</div>}
       </div>
 
       <div className="ask-popup__footer">

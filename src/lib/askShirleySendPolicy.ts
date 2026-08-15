@@ -7,7 +7,8 @@ export type AskSendErrorCode = string;
 
 /** Codes that warrant clearing stale conversationId and retrying once. */
 export function shouldRetryAskSend(code: AskSendErrorCode): boolean {
-  return code === "prep" || code === "http_500" || code === "upstream";
+  const kind = code.split(":", 1)[0];
+  return kind === "prep" || kind === "http_500" || kind === "upstream" || kind === "timeout";
 }
 
 export function shouldClearConversationId(code: AskSendErrorCode): boolean {
