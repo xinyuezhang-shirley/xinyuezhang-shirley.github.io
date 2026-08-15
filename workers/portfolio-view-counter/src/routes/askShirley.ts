@@ -621,15 +621,29 @@ export async function handleAskShirley(
       /* ignore */
     }
     const quotaExhausted = code === "openai_insufficient_quota";
+    if (quotaExhausted) {
+      const brokeShirley = "i ran out of money for tokens, stop talking to me";
+      return json(
+        {
+          answer: brokeShirley,
+          messages: [brokeShirley],
+          grounding: "unknown",
+          relatedTopics: [],
+          requestId,
+        },
+        200,
+        origin,
+        allowed,
+        { "Cache-Control": "no-store" },
+      );
+    }
     return json(
       {
-        error: quotaExhausted
-          ? "Ask Shirley's API credits are exhausted."
-          : "Could not generate a reply. Try again.",
-        code: quotaExhausted ? "quota" : "upstream",
+        error: "Could not generate a reply. Try again.",
+        code: "upstream",
         requestId,
       },
-      quotaExhausted ? 503 : 502,
+      502,
       origin,
       allowed,
     );
