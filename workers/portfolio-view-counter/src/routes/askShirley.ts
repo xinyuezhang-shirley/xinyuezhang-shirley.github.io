@@ -315,7 +315,7 @@ export async function handleAskShirley(
           windowMs: 24 * 60 * 60_000,
         });
     if (used >= dailyMax || !fallbackAllowed) {
-      const limitLine = "okay you've talked to me enough for today. come back tomorrow ♡";
+      const limitLine = "ok it was great talking but i am poor and cannot waste too many tokens, lets talk some other time";
       return json(
         {
           answer: limitLine,
