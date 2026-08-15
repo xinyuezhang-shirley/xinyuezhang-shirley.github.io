@@ -10,6 +10,7 @@ Owner-facing intelligence from aggregate session signals — no raw event dumps,
 4. Optional LLM narrative only over the compact digest JSON (never raw events)
 5. Resend email + `site_observations` rows (suggestions only)
 6. Append redacted Ask Shirley conversation counts and recent questions (owner email only)
+7. Append a ranked learning inbox (owner corrections, candidate answers, common-question/content-gap/failure signals) and mirror it to the shared assistant inbox at most once per day
 
 ## Worker modules
 

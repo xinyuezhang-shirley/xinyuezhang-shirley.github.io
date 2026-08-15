@@ -7,6 +7,8 @@ import {
   buildConversationInsights,
   formatConversationInsights,
 } from "./conversationInsights";
+import { formatLearningDigest, listLearningInbox } from "../owner/learning";
+import { createAssistantNotification } from "../owner/assistant";
 
 type StatsRow = { total: number; last_notified: number };
 
@@ -187,6 +189,7 @@ async function trySendDigestEmail(env: EmailEnv, triggerType: string): Promise<b
   const conversationSection = formatConversationInsights(
     await buildConversationInsights(env.DB, payload.windowStart),
   );
+  const learningSection = await formatLearningDigest(env.DB);
 
   try {
     await createFromDigestSignals(env.DB, payload.signals);
@@ -198,7 +201,31 @@ async function trySendDigestEmail(env: EmailEnv, triggerType: string): Promise<b
     ? "Portfolio digest (early sample)"
     : `Portfolio digest — ${payload.meaningfulSessionCount} meaningful visits`;
 
-  await sendEmail(env, subject, `${narrative}\n\n---\n\n${conversationSection}`);
+  await sendEmail(env, subject, `${narrative}\n\n---\n\n${conversationSection}\n\n---\n\n${learningSection}`);
+
+  // The same curated review signal appears in LumiPet's shared inbox, without another LLM call.
+  try {
+    const owner = await env.DB.prepare("SELECT id FROM users WHERE username = 'shirley' LIMIT 1")
+      .first<{ id: string }>();
+    if (owner) {
+      const items = await listLearningInbox(env.DB, owner.id, 8);
+      const recent = await env.DB.prepare(
+        `SELECT id FROM assistant_notifications
+         WHERE user_id = ? AND source = 'ask_shirley_learning' AND created_at >= ? LIMIT 1`,
+      ).bind(owner.id, Date.now() - 24 * 60 * 60_000).first();
+      if (items.length && !recent) {
+        await createAssistantNotification(env.DB, owner.id, {
+          source: "ask_shirley_learning",
+          title: `${items.length} things Ask Shirley wants you to review`,
+          body: String((items[0] as Record<string, unknown>).summary || "A correction or knowledge gap is waiting."),
+          actionUrl: "https://shirleyxzhang.com/ask-shirley",
+          priority: items.some((item) => (item as Record<string, unknown>).label === "wrong_fact") ? "high" : "normal",
+        });
+      }
+    }
+  } catch {
+    console.error("learning_notification_failed");
+  }
 
   const reportId = newId("emr");
   const now = Date.now();
@@ -329,9 +356,10 @@ export async function maybeSendThresholdEmail(
     const conversationSection = formatConversationInsights(
       await buildConversationInsights(env.DB, now - 7 * 86_400_000),
     );
+    const learningSection = await formatLearningDigest(env.DB);
 
     try {
-      await sendEmail(env, subject, `${text}\n\n---\n\n${conversationSection}`);
+      await sendEmail(env, subject, `${text}\n\n---\n\n${conversationSection}\n\n---\n\n${learningSection}`);
       await env.DB.prepare(
         `INSERT INTO email_report_history
          (id, trigger_type, period_start, period_end, view_threshold, delivery_status, sent_at, summary_json, created_at)

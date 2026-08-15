@@ -112,6 +112,47 @@ export async function resolveIdentity(
   };
 }
 
+/** Resolve a revocable device bearer token. It never grants access without a D1 credential row. */
+export async function resolveDeviceIdentity(
+  env: AuthEnv,
+  request: Request,
+  requiredScope?: string,
+): Promise<TrustedIdentity> {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match?.[1]) return PUBLIC_IDENTITY;
+  const tokenHash = await sha256Hex(match[1].trim());
+  const row = await env.DB.prepare(
+    `SELECT d.id, d.user_id, d.scopes, d.revoked_at, u.username
+     FROM device_credentials d JOIN users u ON u.id = d.user_id
+     WHERE d.token_hash = ? LIMIT 1`,
+  ).bind(tokenHash).first<{
+    id: string; user_id: string; scopes: string; revoked_at: number | null; username: string;
+  }>();
+  if (!row || row.revoked_at) return PUBLIC_IDENTITY;
+  const scopes = new Set(row.scopes.split(",").map((scope) => scope.trim()));
+  if (requiredScope && !scopes.has(requiredScope)) return PUBLIC_IDENTITY;
+  await env.DB.prepare("UPDATE device_credentials SET last_used_at = ? WHERE id = ?")
+    .bind(Date.now(), row.id).run();
+  return { role: "owner", userId: row.user_id, username: row.username, sessionId: `device:${row.id}` };
+}
+
+export async function createDeviceCredential(
+  env: AuthEnv,
+  userId: string,
+  name: string,
+): Promise<{ id: string; token: string; name: string; scopes: string }> {
+  const id = newId("device");
+  const token = `ask_${randomToken(32)}`;
+  const tokenHash = await sha256Hex(token);
+  const scopes = "ask,notifications,tasks,feedback";
+  await env.DB.prepare(
+    `INSERT INTO device_credentials (id,user_id,name,token_hash,scopes,created_at,last_used_at,revoked_at)
+     VALUES (?,?,?,?,?,?,NULL,NULL)`,
+  ).bind(id, userId, name.trim().slice(0, 100) || "Ask Shirley device", tokenHash, scopes, Date.now()).run();
+  return { id, token, name: name.trim().slice(0, 100) || "Ask Shirley device", scopes };
+}
+
 export type AuthAttemptResult =
   | { ok: true; setCookie: string; identity: TrustedIdentity }
   | { ok: false; reason: "locked" | "invalid" | "unavailable"; retryAfterMs?: number };

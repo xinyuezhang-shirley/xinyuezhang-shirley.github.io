@@ -25,6 +25,8 @@
     "db:migrate:connectors:local": "wrangler d1 execute portfolio-views --local --file=./migrations/010_connector_documents.sql",
     "db:migrate:assistant": "wrangler d1 execute portfolio-views --remote --file=./migrations/011_assistant_brain.sql",
     "db:migrate:assistant:local": "wrangler d1 execute portfolio-views --local --file=./migrations/011_assistant_brain.sql",
+    "db:migrate:learning": "wrangler d1 execute portfolio-views --remote --file=./migrations/014_learning_and_devices.sql",
+    "db:migrate:learning:local": "wrangler d1 execute portfolio-views --local --file=./migrations/014_learning_and_devices.sql",
     "owner:hash-password": "node scripts/hash-owner-password.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

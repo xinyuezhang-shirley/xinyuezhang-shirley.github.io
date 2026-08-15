@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   clearPersonaLearning,
+  createLumiPetCredential,
   deleteOwnerConversation,
   deleteOwnerMemory,
   deleteOwnerNote,
@@ -14,6 +15,7 @@ import {
   listOwnerConversations,
   listOwnerMemories,
   listOwnerNotes,
+  listLearningInbox,
   listPublicAnswers,
   listPersonaObservations,
   patchPersonaObservation,
@@ -25,6 +27,7 @@ import {
   type OwnerNote,
   type PersonaObservation,
   type PublicAnswer,
+  type LearningInboxItem,
 } from "@/lib/askShirleyOwnerApi";
 import {
   discardStudioDraft,
@@ -33,7 +36,7 @@ import {
   publishStudioDraft,
 } from "@/lib/studioApi";
 
-type Tab = "studio" | "answers" | "memories" | "notes" | "chats" | "traits" | "tools";
+type Tab = "studio" | "learning" | "answers" | "memories" | "notes" | "chats" | "traits" | "tools";
 
 type Props = {
   ownerMode: boolean;
@@ -48,6 +51,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
   const [chats, setChats] = useState<OwnerConversation[]>([]);
   const [traits, setTraits] = useState<PersonaObservation[]>([]);
   const [answers, setAnswers] = useState<PublicAnswer[]>([]);
+  const [learningItems, setLearningItems] = useState<LearningInboxItem[]>([]);
   const [drafts, setDrafts] = useState<
     Array<{ id: string; content_type: string; operation_type: string; proposed: Record<string, unknown>; updated_at: number }>
   >([]);
@@ -56,6 +60,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
   >([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deviceToken, setDeviceToken] = useState<string | null>(null);
   const panelId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -64,12 +69,13 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const [m, n, c, t, publicAnswers, studioDrafts, studioChanges] = await Promise.all([
+      const [m, n, c, t, publicAnswers, learning, studioDrafts, studioChanges] = await Promise.all([
         listOwnerMemories(),
         listOwnerNotes(),
         listOwnerConversations(),
         listPersonaObservations(),
         listPublicAnswers(),
+        listLearningInbox(),
         listStudioDrafts().catch(() => ({ drafts: [] })),
         listStudioChanges().catch(() => ({ changes: [] })),
       ]);
@@ -78,6 +84,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
       setChats(c);
       setTraits(t);
       setAnswers(publicAnswers);
+      setLearningItems(learning);
       setDrafts(studioDrafts.drafts || []);
       setChanges(studioChanges.changes || []);
     } catch {
@@ -153,6 +160,7 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
             {(
               [
                 ["studio", "Studio"],
+                ["learning", `Learning${learningItems.length ? ` (${learningItems.length})` : ""}`],
                 ["answers", "Public answers"],
                 ["memories", "Memories"],
                 ["notes", "Notes"],
@@ -180,6 +188,22 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
               <p className="ask-error" role="alert">
                 {error}
               </p>
+            )}
+
+            {tab === "learning" && !busy && (
+              <ul className="ask-owner__list">
+                <li className="ask-owner__muted">
+                  Corrections, unanswered visitor patterns, and interview answers stay here until you review them.
+                </li>
+                {learningItems.length === 0 && <li className="ask-owner__muted">Nothing needs review.</li>}
+                {learningItems.map((item) => (
+                  <li key={`${item.kind}:${item.id}`} className="ask-owner__item">
+                    <span className="ask-owner__pill">{item.kind.replace("_", " ")} · {item.label}</span>
+                    <strong>{item.summary || "Review this learning item"}</strong>
+                    {item.context && <p className="ask-owner__muted">{String(item.context).slice(0, 500)}</p>}
+                  </li>
+                ))}
+              </ul>
             )}
 
             {tab === "studio" && !busy && (
@@ -487,6 +511,28 @@ export function AskShirleyOwnerChrome({ ownerMode, onEndSession }: Props) {
                 <Link className="ask-text-btn" to="/insights">
                   Open Site Insights
                 </Link>
+                <div className="ask-owner__item">
+                  <strong>Connect LumiPet</strong>
+                  <p className="ask-owner__muted">
+                    Create a revocable device token, then paste it into LumiPet. The token is shown once and the pet stores it in macOS Keychain.
+                  </p>
+                  {deviceToken ? (
+                    <>
+                      <textarea className="ask-owner__edit" readOnly value={deviceToken} aria-label="LumiPet device token" />
+                      <button type="button" className="ask-text-btn" onClick={() => void navigator.clipboard.writeText(deviceToken)}>
+                        Copy token
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ask-text-btn"
+                      onClick={() => void createLumiPetCredential().then(setDeviceToken).catch(() => setError("Couldn’t create a LumiPet token."))}
+                    >
+                      Create LumiPet token
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
                   className="ask-text-btn"

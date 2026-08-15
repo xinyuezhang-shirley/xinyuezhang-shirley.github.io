@@ -63,7 +63,7 @@ export default function AskShirley() {
           </div>
         )}
 
-        <AskMessageList messages={messages} isTyping={isTyping} />
+        <AskMessageList messages={messages} isTyping={isTyping} ownerMode={owner.ownerMode} />
         {error && (
           <div className="ask-error" role="alert" style={{ margin: "0 1.25rem 0.75rem" }}>
             {error}{" "}

@@ -5,7 +5,9 @@
 
 import {
   authenticateOwner,
+  createDeviceCredential,
   logoutOwner,
+  resolveDeviceIdentity,
   resolveIdentity,
   revokeAllOwnerSessions,
   type TrustedIdentity,
@@ -24,6 +26,7 @@ import {
 import { allowRequest } from "../lib/rateLimit";
 import * as assistant from "../owner/assistant";
 import * as publicAnswers from "../owner/publicAnswers";
+import * as learning from "../owner/learning";
 
 export type OwnerApiEnv = {
   DB: D1Database;
@@ -43,10 +46,14 @@ async function requireOwner(
   env: OwnerApiEnv,
   request: Request,
   json: JsonFn,
+  deviceScope?: string,
 ): Promise<{ identity: TrustedIdentity } | Response> {
   const origin = request.headers.get("Origin");
   const allowed = env.ALLOWED_ORIGIN;
-  const identity = await resolveIdentity(env, request);
+  let identity = await resolveIdentity(env, request);
+  if (identity.role !== "owner" && deviceScope) {
+    identity = await resolveDeviceIdentity(env, request, deviceScope);
+  }
   if (identity.role !== "owner" || !identity.userId) {
     return json(
       { error: "Owner session required.", code: "unauthorized" },
@@ -149,14 +156,72 @@ export async function handleOwnerDataRoutes(
     "/api/persona",
     "/api/assistant",
     "/api/public-answers",
+    "/api/learning",
+    "/api/devices",
   ];
   if (!privatePrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return null;
   }
 
-  const gate = await requireOwner(env, request, json);
+  const deviceScope = pathname.startsWith("/api/assistant/notifications")
+    ? "notifications"
+    : pathname.startsWith("/api/assistant/tasks")
+      ? "tasks"
+      : pathname.startsWith("/api/learning")
+        ? "feedback"
+        : undefined;
+  const gate = await requireOwner(env, request, json, deviceScope);
   if (gate instanceof Response) return gate;
   const userId = gate.identity.userId!;
+
+  // --- Revocable device credentials (owner browser only; plaintext returned once) ---
+  if (pathname === "/api/devices" && request.method === "GET") {
+    const rows = await env.DB.prepare(
+      `SELECT id,name,scopes,created_at,last_used_at,revoked_at FROM device_credentials
+       WHERE user_id = ? ORDER BY created_at DESC`,
+    ).bind(userId).all();
+    return json({ devices: rows.results || [] }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  if (pathname === "/api/devices" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as { name?: string };
+    const credential = await createDeviceCredential(env, userId, body.name || "LumiPet");
+    return json({ device: credential }, 201, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  const deviceMatch = pathname.match(/^\/api\/devices\/([^/]+)$/);
+  if (deviceMatch && request.method === "DELETE") {
+    const result = await env.DB.prepare(
+      "UPDATE device_credentials SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+    ).bind(Date.now(), deviceMatch[1], userId).run();
+    return (result.meta.changes ?? 0) > 0
+      ? json({ ok: true }, 200, origin, allowed)
+      : json({ error: "Not found" }, 404, origin, allowed);
+  }
+
+  // --- Human-in-the-loop learning inbox ---
+  if (pathname === "/api/learning/inbox" && request.method === "GET") {
+    const items = await learning.listLearningInbox(env.DB, userId);
+    return json({ items }, 200, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  if (pathname === "/api/learning/feedback" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as learning.LearningFeedbackInput;
+    if (!body.responseText?.trim() || !learning.FEEDBACK_TYPES.has(body.feedbackType)) {
+      return json({ error: "responseText and valid feedbackType required" }, 400, origin, allowed);
+    }
+    const row = await learning.createLearningFeedback(env.DB, userId, {
+      ...body,
+      sourceDevice: body.sourceDevice || request.headers.get("X-Client-Device"),
+    });
+    return json({ feedback: row }, 201, origin, allowed, { "Cache-Control": "no-store" });
+  }
+  const feedbackMatch = pathname.match(/^\/api\/learning\/feedback\/([^/]+)$/);
+  if (feedbackMatch && request.method === "PATCH") {
+    const body = (await request.json().catch(() => ({}))) as { status?: "open" | "resolved" | "dismissed" };
+    if (!body.status || !new Set(["open", "resolved", "dismissed"]).has(body.status)) {
+      return json({ error: "invalid status" }, 400, origin, allowed);
+    }
+    const ok = await learning.updateLearningFeedback(env.DB, userId, feedbackMatch[1], body.status);
+    return ok ? json({ ok: true }, 200, origin, allowed) : json({ error: "Not found" }, 404, origin, allowed);
+  }
 
   // --- Reviewed public answer library ---
   if (pathname === "/api/public-answers" && request.method === "GET") {
