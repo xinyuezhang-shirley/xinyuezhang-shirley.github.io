@@ -26,6 +26,7 @@ import {
 import { extractCandidateObservations, createPersonaObservation } from "../owner/persona";
 import { planTools, runToolPlan } from "../tools/plan";
 import { recordChatUsage, storeVisitorChatMessage } from "../analytics/chatUsage";
+import { countPublicVisitorTurns } from "../analytics/chatUsage";
 import { newId } from "../lib/crypto";
 
 export type AskShirleyEnv = {
@@ -36,6 +37,7 @@ export type AskShirleyEnv = {
   OPENAI_MODEL_CHEAP?: string;
   OPENAI_MODEL_STRONG?: string;
   ASK_SHIRLEY_RATE_MAX?: string;
+  ASK_SHIRLEY_PUBLIC_DAILY_MAX?: string;
   ASK_SHIRLEY_DEBUG?: string;
   OWNER_PASSWORD_HASH?: string;
   SEARCH_API_KEY?: string;
@@ -290,6 +292,46 @@ export async function handleAskShirley(
   }
 
   let identity = await resolveIdentity(env, request);
+
+  if (identity.role === "public") {
+    const configuredMax = Number.parseInt(env.ASK_SHIRLEY_PUBLIC_DAILY_MAX || "20", 10);
+    const dailyMax = Number.isFinite(configuredMax)
+      ? Math.min(100, Math.max(1, configuredMax))
+      : 20;
+    const dayStart = Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
+    const identified = Boolean(analyticsVisitorId || analyticsSessionId);
+    const used = identified
+      ? await countPublicVisitorTurns(env.DB, {
+          anonymousVisitorId: analyticsVisitorId,
+          sessionId: analyticsSessionId,
+          since: dayStart,
+        })
+      : 0;
+    const fallbackAllowed = identified
+      ? true
+      : await allowRequest(env, request, {
+          prefix: "ask_public_daily",
+          max: dailyMax,
+          windowMs: 24 * 60 * 60_000,
+        });
+    if (used >= dailyMax || !fallbackAllowed) {
+      const limitLine = "okay you've talked to me enough for today. come back tomorrow ♡";
+      return json(
+        {
+          answer: limitLine,
+          messages: [limitLine],
+          grounding: "unknown",
+          relatedTopics: [],
+          ownerMode: false,
+          conversationId: null,
+        },
+        200,
+        origin,
+        allowed,
+        { "Cache-Control": "no-store", "X-Ask-Shirley-Limit": "daily" },
+      );
+    }
+  }
 
   // Client conversation id only honored for verified owner — and only if it still exists.
   let conversationId: string | null = null;

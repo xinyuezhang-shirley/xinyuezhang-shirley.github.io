@@ -6,6 +6,8 @@ import { maybeSendMeaningfulSessionsDigest } from "./emailReport";
 import { ingestAnalyticsBatch, type IncomingEvent } from "./ingest";
 import { cleanupExpiredAnalytics } from "./chatUsage";
 import { listOwnerObservations, patchObservationStatus } from "./observations";
+import { buildConversationMarkdown } from "./conversationInsights";
+import { corsHeaders } from "../lib/cors";
 
 type JsonFn = (
   body: unknown,
@@ -305,6 +307,15 @@ export async function handleOwnerAnalyticsRoutes(
       allowed,
       { "Cache-Control": "no-store" },
     );
+  }
+
+  if (pathname === "/api/owner/analytics/chat/export.md" && request.method === "GET") {
+    const markdown = await buildConversationMarkdown(env.DB, start);
+    const headers = new Headers(corsHeaders(origin, allowed));
+    headers.set("Content-Type", "text/markdown; charset=utf-8");
+    headers.set("Content-Disposition", `attachment; filename="ask-shirley-conversations-${range}.md"`);
+    headers.set("Cache-Control", "no-store");
+    return new Response(markdown, { status: 200, headers });
   }
 
   if (pathname === "/api/owner/analytics/model-usage" && request.method === "GET") {
