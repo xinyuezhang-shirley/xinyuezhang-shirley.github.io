@@ -168,6 +168,47 @@
 <g class="land" transform="translate(77 871)"><text fill="#43527a" font-size="22" font-family="Times New Roman" font-style="italic">I　Language & perception</text></g>
 <g class="land" transform="translate(77 1365)"><text fill="#43527a" font-size="22" font-family="Times New Roman" font-style="italic">II　Habits & preferences</text></g>
 <g class="land" transform="translate(940 1629)"><text fill="#43527a" font-size="22" font-family="Times New Roman" font-style="italic">III　Decisions & consequences</text></g>
+<defs>
+<filter id="clearanceFade" x="-10%" y="-10%" width="120%" height="120%">
+<feGaussianBlur stdDeviation="13"/>
+</filter>
+<mask id="mapClearance" maskUnits="userSpaceOnUse" x="0" y="750" width="1440" height="1600">
+<rect x="0" y="750" width="1440" height="1600" fill="white"/>
+<path filter="url(#clearanceFade)" fill="black" d="M230 1201H556V1343H230Z M902 1141H1255V1298H902Z M953 1390H1316V1550H953Z M442 1525H785V1676H442Z M1010 1846H1316V2030H1010Z M46 830H339V900H46Z M46 1327H336V1392H46Z M908 1590H1260V1659H908Z"/>
+</mask>
+</defs>
+<g mask="url(#mapClearance)" pointer-events="none">
+<g fill="url(#dotScreen)" opacity=".32">
+<path d="M64 1160Q120 1380 346 1251L269 1325Q43 1384 64 1160M1060 963Q1214 877 1345 1056Q1254 842 1060 963M196 1800Q334 1859 440 1720Q364 1924 196 1800M677 2000L796 1945H1010L966 1998Z"/>
+</g>
+<g fill="none" stroke="#adc0f9" stroke-width="1.1" opacity=".68">
+<path id="terrain-north" d="M48 1230C54 921 264 855 566 897S1021 755 1271 912C1483 1045 1382 1314 1178 1339S864 1150 649 1238S39 1450 48 1230Z"/>
+<use href="#terrain-north" transform="translate(720 1100) scale(1.018 1.039) translate(-720 -1100)"/>
+<use href="#terrain-north" transform="translate(720 1100) scale(1.036 1.078) translate(-720 -1100)"/>
+<use href="#terrain-north" transform="translate(720 1100) scale(1.054 1.117) translate(-720 -1100)"/>
+<use href="#terrain-north" transform="translate(720 1100) scale(1.072 1.156) translate(-720 -1100)"/>
+<path id="terrain-middle" d="M101 1745C86 1494 423 1517 612 1383S954 1331 962 1453C974 1633 660 1500 507 1749S91 1944 101 1745Z"/>
+<use href="#terrain-middle" transform="translate(515 1590) scale(1.018 1.039) translate(-515 -1590)"/>
+<use href="#terrain-middle" transform="translate(515 1590) scale(1.036 1.078) translate(-515 -1590)"/>
+<use href="#terrain-middle" transform="translate(515 1590) scale(1.054 1.117) translate(-515 -1590)"/>
+<use href="#terrain-middle" transform="translate(515 1590) scale(1.072 1.156) translate(-515 -1590)"/>
+<path id="terrain-south" d="M448 2063C532 1786 706 1821 862 1713S1329 1627 1372 1886S1092 2165 803 2107S333 2182 114 2266"/>
+<use href="#terrain-south" transform="translate(918 1890) scale(1.018 1.039) translate(-918 -1890)"/>
+<use href="#terrain-south" transform="translate(918 1890) scale(1.036 1.078) translate(-918 -1890)"/>
+<use href="#terrain-south" transform="translate(918 1890) scale(1.054 1.117) translate(-918 -1890)"/>
+<use href="#terrain-south" transform="translate(918 1890) scale(1.072 1.156) translate(-918 -1890)"/>
+</g>
+<path class="road" data-pair="0,3" d="M144 1011Q336 895 570 1060"/>
+<path class="road" data-pair="1,2" d="M432 894L690 977"/>
+<path class="road" data-pair="3,6" d="M570 1060L764 1185"/>
+<path class="road" data-pair="4,6" d="M1177 892Q835 961 764 1185"/>
+<path class="road" data-pair="4,14" d="M1177 892L1288 1130"/>
+<path class="road" data-pair="6,8" d="M764 1185L579 1399"/>
+<path class="road" data-pair="8,10" d="M579 1399L130 1440"/>
+<path class="road" data-pair="9,11" d="M392 1484L618 1706"/>
+<path class="road" data-pair="7,12" d="M906 1289L1057 1694"/>
+<path class="road" data-pair="11,13" d="M618 1706L1210 1780"/>
+<path class="road" data-pair="14,13" d="M1288 1130Q1430 1480 1210 1780"/>
 <path class="road" data-pair="0,1" d="M144 1011L325 921"/>
 <path class="road" data-pair="1,3" d="M325 921L570 1060"/>
 <path class="road" data-pair="3,2" d="M570 1060L690 977"/>
@@ -182,6 +223,7 @@
 <path class="road" data-pair="8,11" d="M579 1399L712 1550 798 1665 618 1706"/>
 <path class="road" data-pair="11,12" d="M618 1706L970 1710"/>
 <path class="road" data-pair="12,13" d="M970 1710L1210 1780"/>
+</g>
 <path class="thread" d="M1274 806 C1060 909 299 753 325 921 C340 1018 515 997 690 977 S911 893 1090 908 C1465 936 1454 1302 1100 1302 S917 1305 819 1305 C711 1305 478 1486 305 1500 C5 1524 16 1900 295 1862 C487 1836 468 1706 618 1706 S827 1682 970 1710 C1537 1821 1417 2080 836 2144"/>
 <path id="carrier" opacity="0" d="M1274 806 C1060 909 299 753 325 921 C340 1018 515 997 690 977 S911 893 1090 908 C1465 936 1454 1302 1100 1302 S917 1305 819 1305 C711 1305 478 1486 305 1500 C5 1524 16 1900 295 1862 C487 1836 468 1706 618 1706 S827 1682 970 1710 C1537 1821 1417 2080 836 2144 C706 2179 482 2061 320 2178 S20 2490 126 2536"/>
 <path id="verse" d="M138 1212 C232 1206 205 1006 311 1006 S423 1185 563 1096" fill="none"/>
