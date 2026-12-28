@@ -80,6 +80,7 @@ export const CONTENT_MAX = 2000;
 export const DISPLAY_NAME_MAX = 40;
 
 const TAG_RE = /<[^>]*>/g;
+// eslint-disable-next-line no-control-regex -- stripping control characters is the point
 const CTRL_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 
 /** Strip HTML tags, control chars, trim. Does not enforce length. */
@@ -160,10 +161,7 @@ export async function hashVisitorRequestMeta(
 ): Promise<{ ipHash: string; uaHash: string }> {
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const ua = (request.headers.get("User-Agent") ?? "").slice(0, 512);
-  const [ipHash, uaHash] = await Promise.all([
-    sha256Hex(`vt_ip:${ip}`),
-    sha256Hex(`vt_ua:${ua}`),
-  ]);
+  const [ipHash, uaHash] = await Promise.all([sha256Hex(`vt_ip:${ip}`), sha256Hex(`vt_ua:${ua}`)]);
   return { ipHash, uaHash };
 }
 
@@ -259,9 +257,7 @@ export async function listPublicDeskItems(
     listPublicApprovedVisitorThoughts(db, { limit: fetchLimit }),
   ]);
 
-  return [...shirley, ...visitors]
-    .sort((a, b) => b.created_at - a.created_at)
-    .slice(0, limit);
+  return [...shirley, ...visitors].sort((a, b) => b.created_at - a.created_at).slice(0, limit);
 }
 
 export async function listOwnerVisitorQueue(
@@ -318,9 +314,7 @@ export async function moderateVisitorThought(
   const now = Date.now();
   const status: ModerationStatus = action === "approve" ? "approved" : "rejected";
   const reason =
-    action === "reject" && opts?.reason?.trim()
-      ? opts.reason.trim().slice(0, 500)
-      : null;
+    action === "reject" && opts?.reason?.trim() ? opts.reason.trim().slice(0, 500) : null;
 
   await db
     .prepare(
