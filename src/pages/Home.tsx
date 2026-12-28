@@ -32,7 +32,7 @@ export default function Home() {
     <div className="aftercurrent">
       <header>
         <Link to="/" aria-label="Shirley Zhang">
-          Xinyue Zhang
+          Xinyue (Shirley) Zhang
         </Link>
         <nav>
           {links.map(([label, url]) => (
@@ -57,7 +57,7 @@ export default function Home() {
           )
             return;
           const href = (event.target as Element).closest("a.target")?.getAttribute("href");
-          if (href) {
+          if (href?.startsWith("/")) {
             event.preventDefault();
             navigate(href);
           }

@@ -27,7 +27,7 @@ Ask Shirley is the shared intelligence layer behind:
 
 ## Current Implementation
 
-- **Home:** Aftercurrent replaces the landing page only. The previous published site is preserved on `archive/site-2026-12-28`.
+- **Home:** Aftercurrent links five projects along a scroll route. Shared terms highlight related stops in place, without popup previews. Rooted has an illustrative decision page. The previous published site is preserved on `archive/site-2026-12-28`.
 
 - **SPA:** Vite/React/TS. GitHub Pages root `index.html` is a published shell; **build entry is `index.vite.html`** via `node scripts/build.mjs` (`npm run build`).
 - **Worker:** `workers/portfolio-view-counter` — views, analytics, owner auth, Ask Shirley agent runtime, thoughts/writing, visitor thoughts moderation, connectors (disabled), device header logging.
