@@ -218,6 +218,22 @@ export function animateCover(root) {
     ["bias", 1330, 1519, [1, 4], "assumption"],
   ];
   const terms = [...root.querySelectorAll(".term")];
+  terms.forEach((term, index) => {
+    const label = document.createElementNS(svg.namespaceURI, "g");
+    label.id = "atlas-label-" + index;
+    label.append(...term.children);
+    label.querySelector("rect").setAttribute("fill", "#213dec");
+    label.querySelector("text").setAttribute("fill", "white");
+    term.append(label);
+    term.insertAdjacentHTML(
+      "beforeend",
+      `
+      <clipPath id="slice-${index}"><rect x="-115" y="-8" width="230" height="9"/></clipPath>
+      <g class="splice" aria-hidden="true" clip-path="url(#slice-${index})">
+        <use href="#${label.id}"/>
+      </g>`,
+    );
+  });
   const roads = [...root.querySelectorAll(".road")];
   const lands = [...root.querySelectorAll(".land")];
   const targets = [...root.querySelectorAll(".atlas .target")];
@@ -245,7 +261,8 @@ export function animateCover(root) {
       term.classList.toggle("lit", visible[index]);
       term.style.opacity = !ids.length || visible[index] ? 1 : 0.32;
       term.setAttribute("aria-pressed", String(index === pinned));
-      if (visible[index]) signal(index);
+      if (visible[index] && (hover === index + 10 || term.classList.contains("anchor")))
+        signal(index);
     });
     roads.forEach((road) => {
       const pair = road.dataset.pair.split(",").map(Number);
@@ -259,7 +276,7 @@ export function animateCover(root) {
           ),
         );
       road.classList.toggle("lit", lit);
-      road.style.opacity = !ids.length ? "" : lit ? 1 : 0.12;
+      road.style.opacity = !ids.length ? "" : lit ? 1 : 0.32;
     });
     artwork.forEach((art, index) => {
       const live = ids.includes(index);
@@ -479,12 +496,16 @@ export function animateCover(root) {
       });
     });
 
-    const moment = Math.floor(time / 2100);
+    const moment = Math.max(0, Math.floor(time / 1250));
     if (moment !== current.last && mapVisible && !motion.matches) {
       current.last = moment;
-      const index = linked.length
-        ? [1, 4, 7, 9, 12][activeProject]
-        : [1, 2, 4, 6, 7, 8, 9, 11, 12, 13][moment % 10];
+      const candidates = terms.flatMap((term, index) => {
+        const box = term.getBoundingClientRect();
+        const related = !linked.length || term.classList.contains("lit");
+        return related && box.bottom > 0 && box.top < innerHeight ? [index] : [];
+      });
+      if (!candidates.length) return;
+      const index = candidates[moment % candidates.length];
       signal(index);
       const text = terms[index].querySelector("text");
       const tile = terms[index].querySelector("rect");
