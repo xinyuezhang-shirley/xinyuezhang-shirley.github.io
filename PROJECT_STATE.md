@@ -27,6 +27,8 @@ Ask Shirley is the shared intelligence layer behind:
 
 ## Current Implementation
 
+- **Home:** Aftercurrent replaces the landing page only. The previous published site is preserved on `archive/site-2026-12-28`.
+
 - **SPA:** Vite/React/TS. GitHub Pages root `index.html` is a published shell; **build entry is `index.vite.html`** via `node scripts/build.mjs` (`npm run build`).
 - **Worker:** `workers/portfolio-view-counter` — views, analytics, owner auth, Ask Shirley agent runtime, thoughts/writing, visitor thoughts moderation, connectors (disabled), device header logging.
 - **Ask Shirley:** `runAskShirleyAgent` (intent → keyword site retrieval w/ provenance → tools → model route → prompt). API returns `requestId` + public `sources`; owner `debugTrace` (tokens/cost) when `ASK_SHIRLEY_DEBUG=true`. Client uses a 45-second timeout, retries one transient failure, preserves one user bubble for manual retry, and surfaces the request ID. Worker retries transient OpenAI failures once and falls back from the strong tier to the cheap tier. `max_output_tokens` is 1200.

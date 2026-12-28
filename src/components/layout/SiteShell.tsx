@@ -17,9 +17,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`min-h-screen flex flex-col${hideChrome ? " ask-shell--immersive" : ""}`}>
-      {!hideChrome && <Nav />}
+      {!hideChrome && location.pathname !== "/" && <Nav />}
       <main className="flex-1 w-full">{children}</main>
-      {!hideChrome && !isAskPage && <Footer />}
+      {!hideChrome && !isAskPage && location.pathname !== "/" && <Footer />}
       <AskShirleyPopup
         open={askOpen}
         onOpen={() => {
