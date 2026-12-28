@@ -1,6 +1,7 @@
 .aftercurrent {
   position: relative;
-  background: #edf1fb;
+  overflow: clip;
+  background: #fff;
   color: #17181d;
   header {
     position: absolute;
@@ -28,7 +29,7 @@
     display: none;
   }
   .cover-art {
-    & > svg {
+    svg {
       display: block;
       width: 100%;
       font: 16px Arial;
@@ -81,7 +82,7 @@
       stroke-dasharray: 3 7;
     }
     #dream {
-      fill: #cdd6f4;
+      fill: #bfcfed;
     }
     .word,
     .form,
@@ -110,30 +111,224 @@
       #traveler {
         opacity: 0;
       }
-      #dream {
-        animation: dream 23s ease-in-out infinite alternate;
-      }
-      @keyframes dream {
-        from {
-          transform: translate(388px, 310px) rotate(-10deg);
-        }
-        to {
-          transform: translate(506px, 289px) rotate(-10deg);
-        }
-      }
     }
 
-    a.target {
+    #blocks > g:nth-of-type(7),
+    #blocks > g:nth-of-type(8) {
+      display: none;
+    }
+    .atlas {
+      max-width: 1120px;
+      margin: auto;
+    }
+    .atlas svg {
+      overflow: visible;
+    }
+    #blocks,
+    .shard {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cut {
+      transform: translateX(var(--dx));
+    }
+    .hit #blocks,
+    .hit .shard {
+      opacity: 1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes interrupt {
+        0%,
+        54%,
+        83% {
+          opacity: 1;
+        }
+        35%,
+        72%,
+        100% {
+          opacity: 0;
+        }
+      }
+    }
+    #web {
+      stroke: #70788a;
+      stroke-width: 0.85 !important;
+      opacity: 0.57;
+    }
+    .form {
+      stroke: #213dec;
+      stroke-width: 1.32 !important;
+    }
+
+    .form:hover {
+      stroke: #213dec;
+    }
+    .word text[fill="#213dec"],
+    .atlas textPath {
+      fill: #485269;
+    }
+    .atlas svg > .thread:not(.form):not(#web) {
+      stroke-width: 2 !important;
+    }
+    #foot #tides {
+      opacity: 0.23;
+    }
+    #traveler,
+    #tail {
+      pointer-events: none;
+    }
+    .target {
+      cursor: crosshair;
+    }
+    .atlas textPath {
+      transition: fill 0.3s;
+    }
+    #transfer {
+      pointer-events: none;
+    }
+    .mapTitle {
+      font:
+        500 27px Menlo,
+        monospace;
+      letter-spacing: -1.5px;
+    }
+    .chapter text:last-child {
+      font-family: Monaco, Menlo, monospace;
+      letter-spacing: -0.045em;
+    }
+    .chapter text {
+      paint-order: stroke;
+      stroke: white;
+      stroke-width: 7px;
+    }
+    .branch {
+      stroke-width: 2.7;
+      stroke-dasharray: 0.1 7;
+      stroke-linecap: round;
+    }
+    .atlas svg > .thread:not(.form):not(#web) {
+      stroke-width: 2.65 !important;
+    }
+    #outline {
+      stroke-width: 2.15 !important;
+    }
+    #dream tspan {
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    #bridge {
+      display: none;
+    }
+    #backdrop {
+      clip-path: inset(0 0 27% 0);
+    }
+    #eyes {
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    #choice {
+      stroke-linejoin: miter;
+    }
+    .atlas .target,
+    .term {
       cursor: pointer;
     }
-    a.target:focus-visible path {
+    .land,
+    .road {
+      transition: opacity 0.36s;
+    }
+    .road {
+      fill: none;
+      stroke: #71819e;
+      opacity: 0.58;
+      stroke-width: 1.1;
+    }
+    .road.lit {
+      stroke: #213dec;
+      stroke-dasharray: 0.2 6;
+      stroke-linecap: round;
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+    .term {
+      font:
+        19px Menlo,
+        monospace;
+      outline: none;
+    }
+    .term rect {
+      fill: white;
+    }
+    .term text {
+      fill: #374363;
+    }
+    .term:is(.anchor, .lit, :focus-visible) rect {
+      fill: #213dec;
+    }
+    .term:is(.anchor, .lit, :focus-visible) text {
+      fill: white;
+    }
+    .term:focus-visible rect {
+      stroke: #151a32;
+      stroke-width: 3;
+    }
+    .stamp {
+      fill: none;
+      stroke: #213dec;
+      stroke-dasharray: 2 4;
+      stroke-width: 2;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .term.signal text {
+        animation: readout 0.36s steps(1);
+      }
+      .term.signal rect {
+        animation: interrupt 0.36s steps(1);
+      }
+      @keyframes readout {
+        0%,
+        55% {
+          transform: translate(7px, -1px);
+          clip-path: inset(12% 0 32%);
+          fill: #213dec;
+        }
+        20%,
+        65% {
+          clip-path: none;
+          transform: translate(-4px, 1px);
+          fill: white;
+        }
+      }
+    }
+    .atlas {
+      max-width: 1120px;
+      margin: auto;
+    }
+    .atlas svg {
+      overflow: visible;
+    }
+    .atlas a.target:focus-visible path {
       stroke: #213dec;
       stroke-dasharray: 4 6;
+    }
+    .atlas .road {
+      opacity: 0.36;
+      stroke-dasharray: 3 5;
+    }
+    .atlas .road.lit {
+      opacity: 1;
+      stroke-dasharray: 0.2 6;
+    }
+    .atlas circle[r="16"] {
+      stroke: white;
+      stroke-width: 4;
+      paint-order: stroke;
     }
   }
   @media (max-width: 900px) {
     header {
       position: relative;
+      background: #e5eeff;
       gap: 12px;
       flex-wrap: wrap;
       padding: 20px 4% 8px;
@@ -146,7 +341,7 @@
       background: #0d1b96;
       color: white;
       font: 14px monospace;
-      padding: 0 6% max(104px, calc(100svh - 166vw));
+      padding: 0 6% max(104px, calc(100svh - 190vw));
       gap: 16px 24px;
     }
     footer a:first-child {

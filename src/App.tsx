@@ -3,6 +3,7 @@ import { AnimatePresence } from "framer-motion";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { PageTransition } from "@/components/layout/PageTransition";
 import Home from "@/pages/Home";
+import Rooted from "@/pages/Rooted";
 import Work from "@/pages/Work";
 import WorkDetail from "@/pages/WorkDetail";
 import MuseLabRoom from "@/pages/MuseLabRoom";
@@ -50,6 +51,7 @@ function AnimatedRoutes() {
         <Route path="/work/pwc" element={<PageTransition><PwcRoom /></PageTransition>} />
         <Route path="/work/ironclad" element={<PageTransition><IroncladRoom /></PageTransition>} />
         <Route path="/work/systems-signals" element={<PageTransition><SystemsSignalsRoom /></PageTransition>} />
+        <Route path="/work/rooted" element={<PageTransition><Rooted /></PageTransition>} />
         <Route path="/work/:slug" element={<PageTransition><WorkDetail /></PageTransition>} />
         <Route path="/research" element={<PageTransition><Research /></PageTransition>} />
         <Route path="/research/differ" element={<PageTransition><DifferRoom /></PageTransition>} />
