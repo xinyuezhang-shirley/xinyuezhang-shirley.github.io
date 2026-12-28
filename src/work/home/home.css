@@ -1,0 +1,433 @@
+/**
+ * Home — the name, the portrait, and four mirrors.
+ * Mirrors reflect whichever side of Shirley is chosen.
+ */
+
+.home {
+  --home-paper: #faf9f6;
+  --home-ink: #16140f;
+  --home-soft: #56534c;
+  --home-line: #e3dfd4;
+  --home-accent: #8a3324;
+  /* paper minus ink: `difference` prints this as ink on paper and as light on dark hair */
+  --home-name: #e4e5e7;
+  --home-serif: "Fraunces", Georgia, serif;
+  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* —— Hero —— */
+.home-hero {
+  --tilt-x: 0;
+  --tilt-y: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--home-paper);
+}
+
+.home-portrait {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.home-portrait__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 38% 18%;
+}
+
+.home-look {
+  position: absolute;
+  inset: 0;
+  background: var(--home-paper);
+}
+
+.home-look__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-look__line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 21rem;
+  padding: 0.9rem 1.5rem 1rem 1.25rem;
+  background: var(--home-paper);
+  color: var(--home-ink);
+  font-family: var(--home-serif);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* No z-index here: a stacking context would cut the name off from the photo it blends with. */
+.home-hero__body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1rem;
+}
+
+.home-name {
+  --home-name-size: clamp(3.5rem, 19vw, 9rem);
+  margin-top: 1.75rem;
+  font-size: var(--home-name-size);
+}
+
+.home-name__line {
+  display: block;
+  font-family: var(--home-serif);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  color: var(--home-name);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+
+.home-name__line--last {
+  margin-left: 6vw;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.home-name__given {
+  margin-left: 0.6em;
+  font-size: max(0.16em, 0.8125rem);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+.home-sides {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+  margin: 1.1rem 0 1.35rem;
+  font-family: var(--home-serif);
+  font-size: clamp(1.125rem, 1.75vw, 1.625rem);
+  line-height: 1.3;
+  color: var(--home-soft);
+}
+
+.home-sides__button {
+  position: relative;
+  padding-block: 0.35em;
+  transition: color 0.2s;
+}
+
+.home-sides__button:hover,
+.home-sides__button[aria-pressed="true"] {
+  color: var(--home-ink);
+}
+
+.home-sides__mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.25em;
+  height: 2px;
+  background: var(--home-accent);
+}
+
+.home-hero__now {
+  margin-top: 1.75rem;
+  font-size: 0.9375rem;
+  color: var(--home-soft);
+}
+
+/* —— Mirrors —— */
+.home-mirrors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.9rem;
+}
+
+.home-mirror__link {
+  display: block;
+  color: var(--home-ink);
+}
+
+.home-mirror__glass {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  perspective: 600px;
+  transition: transform 0.45s var(--home-ease);
+}
+
+.home-mirror__face {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/* bevelled edge, like the pocket mirror in the Photography room */
+.home-mirror__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(22 20 15 / 0.18),
+    inset 1px 2px 0 1px rgb(255 255 255 / 0.45);
+}
+
+.home-mirror__image,
+.home-mirror__portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.home-mirror__image {
+  object-fit: cover;
+  transform: scale(1.14) translate(calc(var(--tilt-x) * -10%), calc(var(--tilt-y) * -10%));
+  transition: transform 0.35s ease-out;
+}
+
+.home-mirror__portrait {
+  background-size: 520% auto;
+}
+
+.home-mirror__label {
+  display: block;
+  margin-top: 0.55rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.home-mirror__link:hover .home-mirror__glass,
+.home-mirror__link:focus-visible .home-mirror__glass {
+  transform: scale(1.07);
+}
+
+.home-mirror__link:hover .home-mirror__label {
+  color: var(--home-accent);
+}
+
+.home-mirror__link:focus-visible {
+  outline: none;
+}
+
+.home-mirror__link:focus-visible .home-mirror__glass {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 4px;
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .home-portrait {
+    aspect-ratio: 2 / 1;
+  }
+
+  .home-name {
+    --home-name-size: 15vw;
+  }
+}
+
+@media (min-width: 900px) {
+  .home-hero {
+    height: 86vh;
+    min-height: 620px;
+    max-height: 1100px;
+  }
+
+  .home-portrait {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 46%;
+    aspect-ratio: auto;
+  }
+
+  .home-hero__body {
+    position: absolute;
+    inset: 0;
+    padding-bottom: 1.75rem;
+    pointer-events: none;
+  }
+
+  .home-hero__body button,
+  .home-hero__body a {
+    pointer-events: auto;
+  }
+
+  .home-name {
+    --home-name-size: min(14.4vw, 25vh, 15rem);
+    margin-top: 0;
+  }
+
+  .home-name__line--last {
+    margin-left: 8vw;
+  }
+
+  .home-hero__now {
+    margin-top: 1.5rem;
+  }
+
+  .home-mirrors {
+    display: block;
+    order: -1;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: 51%;
+    margin: 0 0 1.5rem;
+    container-type: size;
+  }
+
+  .home-mirror {
+    position: absolute;
+    width: var(--size);
+  }
+
+  .home-mirror[data-slot="0"] {
+    --size: min(74cqh, 27cqw);
+    left: 0;
+    top: 2cqh;
+  }
+
+  .home-mirror[data-slot="1"] {
+    --size: min(46cqh, 18cqw);
+    left: 31cqw;
+    top: 32cqh;
+  }
+
+  .home-mirror[data-slot="2"] {
+    --size: min(62cqh, 23cqw);
+    left: 53cqw;
+    top: 4cqh;
+  }
+
+  .home-mirror[data-slot="3"] {
+    --size: min(40cqh, 16cqw);
+    left: 81cqw;
+    top: 40cqh;
+  }
+
+  .home-mirror__label {
+    font-size: 0.9375rem;
+  }
+}
+
+/* —— Index —— */
+.home-index {
+  padding-top: clamp(4rem, 9vw, 8rem);
+}
+
+.home-statement {
+  font-family: var(--home-serif);
+  font-weight: 300;
+  font-size: clamp(1.75rem, 4.2vw, 3.5rem);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+  max-width: 27ch;
+}
+
+.home-statement__phrase {
+  display: inline;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--home-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
+}
+
+.home-statement__phrase:hover {
+  text-decoration-color: var(--home-accent);
+}
+
+.home-statement__phrase[aria-pressed="true"] {
+  color: var(--home-accent);
+  text-decoration-color: currentColor;
+}
+
+.home-rooms {
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.home-room {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding-block: 0.95rem;
+  transition: opacity 0.25s;
+}
+
+.home-room__title {
+  font-family: var(--home-serif);
+  font-size: clamp(1.375rem, 2.4vw, 2rem);
+  line-height: 1.15;
+  transition: color 0.2s;
+}
+
+.home-room__line {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  color: var(--home-soft);
+  line-height: 1.5;
+}
+
+.home-room__when {
+  color: var(--home-soft);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-room:hover .home-room__title,
+.home-room:focus-visible .home-room__title {
+  color: var(--home-accent);
+}
+
+@media (hover: hover) {
+  .home-rooms:hover .home-room:not(:hover) {
+    opacity: 0.45;
+  }
+}
+
+@media (min-width: 900px) {
+  .home-room {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 6rem;
+  }
+
+  .home-room__line {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .home-room__when {
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-mirror__glass,
+  .home-mirror__image {
+    transition: none;
+  }
+
+  .home-mirror__image {
+    transform: none;
+  }
+
+  .home-mirror__link:hover .home-mirror__glass,
+  .home-mirror__link:focus-visible .home-mirror__glass {
+    transform: none;
+  }
+}

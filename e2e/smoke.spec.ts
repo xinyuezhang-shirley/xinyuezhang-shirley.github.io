@@ -108,6 +108,43 @@ test.describe("site smoke", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
+  test("home mirrors and index follow the chosen side", async ({ page }) => {
+    const errors = await attachConsoleGuard(page);
+    await stubSessionApi(page);
+    await page.goto("/");
+    const mirrors = page.locator(".home-mirrors");
+    await expect(mirrors.getByRole("link", { name: /^Nommi/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "Daydreamer" }).click();
+    await expect(page.getByRole("button", { name: "a poem" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(mirrors.getByRole("link", { name: /^Nommi/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "a research pipeline" }).click();
+    await expect(page.locator(".home-rooms").getByRole("link", { name: /^Differ/ })).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+
+    await mirrors.getByRole("link", { name: /^Differ/ }).click();
+    await expect(page).toHaveURL(/\/research\/differ/);
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
+  test("looking into a home mirror opens it over the portrait", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "hover preview is pointer-only");
+    await stubSessionApi(page);
+    await page.goto("/");
+    await page.locator(".home-mirrors").getByRole("link", { name: /^Echo/ }).hover();
+    await expect(page.getByTestId("home-look")).toContainText("Paste in your words");
+    await page.getByRole("button", { name: "Engineer" }).hover();
+    await expect(page.getByTestId("home-look")).toHaveCount(0);
+  });
+
   test("open a project room and navigate back", async ({ page }) => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);
