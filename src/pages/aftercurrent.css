@@ -1,0 +1,172 @@
+.aftercurrent {
+  position: relative;
+  background: #edf1fb;
+  color: #17181d;
+  header {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    width: 100%;
+    padding: 2vw 4%;
+    display: flex;
+    justify-content: space-between;
+    font:
+      clamp(13px, 1.05vw, 19px) Arial,
+      sans-serif;
+  }
+  nav,
+  footer {
+    display: flex;
+    gap: 2.4vw;
+    flex-wrap: wrap;
+  }
+  header a:hover,
+  footer a:hover {
+    text-decoration: underline;
+  }
+  footer {
+    display: none;
+  }
+  .cover-art {
+    & > svg {
+      display: block;
+      width: 100%;
+      font: 16px Arial;
+      fill: #17181d;
+    }
+    .type {
+      font-family: "Times New Roman", serif;
+      letter-spacing: -0.054em;
+    }
+    .blue {
+      fill: #213dec;
+    }
+    .thread {
+      fill: none;
+      stroke: #213dec;
+      stroke-width: 1;
+    }
+    .mono {
+      font:
+        15px Menlo,
+        monospace;
+      letter-spacing: -0.04em;
+    }
+    &:after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.078;
+      mix-blend-mode: multiply;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #arrival {
+        opacity: 0;
+      }
+    }
+    #carrier {
+      fill: none;
+      stroke: #213dec;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+    }
+    .target {
+      cursor: crosshair;
+      outline: none;
+    }
+    .target:focus-visible {
+      stroke: #213dec;
+      stroke-dasharray: 3 7;
+    }
+    #dream {
+      fill: #cdd6f4;
+    }
+    .word,
+    .form,
+    .chapter,
+    .branch,
+    #web,
+    .word text,
+    .word rect {
+      transition:
+        opacity 0.32s,
+        fill 0.25s;
+    }
+    #foot a:hover {
+      text-decoration: underline;
+    }
+    #foot a:focus-visible {
+      outline: 2px solid white;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #transfer,
+      #eye,
+      #dream,
+      #outline,
+      #rootline,
+      #backdrop,
+      #traveler {
+        opacity: 0;
+      }
+      #dream {
+        animation: dream 23s ease-in-out infinite alternate;
+      }
+      @keyframes dream {
+        from {
+          transform: translate(388px, 310px) rotate(-10deg);
+        }
+        to {
+          transform: translate(506px, 289px) rotate(-10deg);
+        }
+      }
+    }
+
+    a.target {
+      cursor: pointer;
+    }
+    a.target:focus-visible path {
+      stroke: #213dec;
+      stroke-dasharray: 4 6;
+    }
+  }
+  @media (max-width: 900px) {
+    header {
+      position: relative;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 20px 4% 8px;
+    }
+    nav {
+      gap: 10px 18px;
+    }
+    footer {
+      display: flex;
+      background: #0d1b96;
+      color: white;
+      font: 14px monospace;
+      padding: 0 6% max(104px, calc(100svh - 166vw));
+      gap: 16px 24px;
+    }
+    footer a:first-child {
+      width: 100%;
+    }
+    #foot a {
+      display: none;
+    }
+    #foot .type {
+      font-size: 122px;
+      transform: translateY(88px);
+    }
+    .chapter text:last-child {
+      font-size: 21px;
+    }
+    .cover-art .mono {
+      font-size: 18px;
+    }
+    .chapter text:last-child {
+      transform: translateY(10px);
+    }
+  }
+}

@@ -103,7 +103,7 @@ test.describe("site smoke", () => {
     await stubSessionApi(page);
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Shirley Zhang" })).toBeVisible();
-    await page.getByRole("link", { name: "Experiences", exact: true }).click();
+    await page.getByRole("link", { name: "Work", exact: true }).click();
     await expect(page).toHaveURL(/\/work/);
     expect(errors, errors.join("\n")).toEqual([]);
   });
