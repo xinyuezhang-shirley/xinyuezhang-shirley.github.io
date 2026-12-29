@@ -133,7 +133,7 @@ export default function Resume() {
             <span className="cv-reg" aria-hidden />
             <span>Version&nbsp;2026</span>
             <span className="cv-reg" aria-hidden />
-            <span>Updated&nbsp;July&nbsp;2026</span>
+            <span>Updated&nbsp;August&nbsp;2026</span>
           </div>
 
           <div className="cv-mast__grid">
