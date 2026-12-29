@@ -122,25 +122,6 @@ export const workProjects: WorkProject[] = [
     signals: ["Multi-agent systems", "LLM orchestration", "Production workflows"],
     tools: ["TypeScript", "Python", "RAG"],
   },
-  {
-    slug: "systems-signals",
-    title: "NU Solar · Telemetry",
-    role: "Software Team Lead",
-    org: "NU Solar",
-    dates: "2023–2025",
-    tags: ["data-systems", "data-viz"],
-    teaser: "CAN bus signals for drivers and diagnosticians.",
-    story: ["Quiet archival chapter."],
-    catalogId: "W-07",
-    status: "Archive",
-    type: "Leadership",
-    year: "2023–25",
-    duration: "2 yr",
-    teamSize: "Lead",
-    discipline: ["Embedded systems", "Telemetry"],
-    signals: ["CAN bus", "Driver displays", "Diagnostic tooling"],
-    tools: ["C++", "Python", "Qt"],
-  },
 ];
 
 export function workBySlug(slug: string): WorkProject | undefined {
