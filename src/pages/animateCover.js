@@ -263,7 +263,7 @@ export function animateCover(root, narrow, reducedMotion) {
     [709, 702, 765, 673, 5, "#bad4ff"],
   ];
   // How far the artwork continues past each side of its original canvas, in canvas
-  // units. Type keeps its size and place; only shapes reach out to the screen edges.
+  // units. Type grows only slightly (see extend); shapes reach out to the screen edges.
   const canvas = narrow ? 680 : 1254;
   let side = 0;
   const rayReach = () => Math.max(1, narrow ? (173 + side / 0.71) / 406 : (406 + side) / 406);
@@ -755,7 +755,11 @@ export function animateCover(root, narrow, reducedMotion) {
     trail.getPointAtLength(trail.getTotalLength() * along(stop)),
   );
   function extend(width) {
-    const unit = Math.min(width, narrow ? 580 : 1120) / canvas;
+    // Past 1120px the projects grow at a quarter of the screen's pace, up to 20%.
+    const size = narrow
+      ? Math.min(width, 580)
+      : Math.min(width, 1120 + Math.max(0, width - 1120) * 0.25, 1344);
+    const unit = size / canvas;
     side = Math.max(0, (width / unit - canvas) / 2);
     set(svg, { viewBox: [-side, 0, canvas + 2 * side, narrow ? 1990 : 1254].join(" ") });
 

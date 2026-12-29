@@ -163,7 +163,7 @@ test.describe("site smoke", () => {
       expect(await measure(path), path).toEqual(home);
   });
 
-  test("home artwork reaches both screen edges without enlarging type", async ({
+  test("home artwork reaches both screen edges while type grows only a little", async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "desktop only");
@@ -184,7 +184,8 @@ test.describe("site smoke", () => {
     await page.setViewportSize({ width: 1920, height: 1000 });
     await expect.poll(async () => (await measure()).plate).toBe(1920);
     const wide = await measure();
-    expect(wide.word).toBe(word);
+    expect(wide.word).toBeGreaterThan(word);
+    expect(wide.word).toBeLessThanOrEqual(Math.ceil(word * 1.2));
     expect(wide.left).toBeLessThanOrEqual(1);
     expect(wide.overflow).toBeLessThanOrEqual(0);
   });

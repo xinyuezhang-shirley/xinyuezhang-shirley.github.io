@@ -27,7 +27,7 @@ Ask Shirley is the shared intelligence layer behind:
 
 ## Current Implementation
 
-- **Home:** Aftercurrent links five projects along a scroll route. Shared terms highlight related stops in place, without popup previews. Rooted has an illustrative decision page. The previous published site is preserved on `archive/site-2026-12-28`. Its shapes extend to the screen edges; its type does not grow with them.
+- **Home:** Aftercurrent links five projects along a scroll route. Shared terms highlight related stops in place, without popup previews. Rooted has an illustrative decision page. The previous published site is preserved on `archive/site-2026-12-28`. Its shapes extend to the screen edges; project type grows at most 20%.
 - **Header/footer:** one `Nav` and `Footer` for every page (`src/components/layout`). Positions follow the home page and are held by `site-chrome.css`; a page theme changes only the look. The name at upper left is identical everywhere. Visitor `/ask` stays immersive, without either.
 
 - **SPA:** Vite/React/TS. GitHub Pages root `index.html` is a published shell; **build entry is `index.vite.html`** via `node scripts/build.mjs` (`npm run build`).
