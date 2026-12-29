@@ -17,12 +17,7 @@ function Cite({ action }: { action?: ResumeAction }) {
   if (!action) return null;
   if (action.external) {
     return (
-      <a
-        className="cv-cite"
-        href={action.href}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a className="cv-cite" href={action.href} target="_blank" rel="noopener noreferrer">
         {action.label}&nbsp;↗
       </a>
     );
@@ -69,15 +64,13 @@ function Margin({ preview }: { preview: ResumePreview | null }) {
         <p className="cv-margin__running">
           <span>CV</span>
           <span className="cv-reg" aria-hidden />
-          <span>2026.07</span>
+          <span>2026.08</span>
         </p>
         {preview ? (
           <>
             <p className="cv-margin__label">Annotation</p>
             <p className="cv-margin__title">{preview.title}</p>
-            {preview.caption ? (
-              <p className="cv-margin__note">{preview.caption}</p>
-            ) : null}
+            {preview.caption ? <p className="cv-margin__note">{preview.caption}</p> : null}
             {preview.destination ? (
               <Link className="cv-cite" to={preview.destination}>
                 {preview.title}&nbsp;↗
@@ -119,14 +112,14 @@ export default function Resume() {
         const id = visible[0]?.target.getAttribute("data-cv-id");
         if (id && previewFor(id)) activate(id);
       },
-      { threshold: [0.35, 0.55], rootMargin: "-10% 0px -40% 0px" }
+      { threshold: [0.35, 0.55], rootMargin: "-10% 0px -40% 0px" },
     );
 
     nodes.forEach((n) => observer.observe(n));
     return () => observer.disconnect();
   }, [activate]);
 
-  const preview = activeId ? previewFor(activeId) ?? null : null;
+  const preview = activeId ? (previewFor(activeId) ?? null) : null;
 
   return (
     <div className="cv" ref={rootRef}>
@@ -281,9 +274,7 @@ export default function Resume() {
                     <h3 className="cv-entry__org">{project.name}</h3>
                     <time className="cv-entry__date">{project.dates}</time>
                   </div>
-                  {project.org ? (
-                    <p className="cv-entry__detail">{project.org}</p>
-                  ) : null}
+                  {project.org ? <p className="cv-entry__detail">{project.org}</p> : null}
                   <Cite action={project.action} />
                   <ul className="cv-entry__bullets">
                     {project.bullets.map((b) => (
