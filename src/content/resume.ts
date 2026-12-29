@@ -31,11 +31,7 @@ export const education = [
     degree: "Master of Science in Computer Science",
     detail: "Concentration: Information Management and Analytics · GPA: 3.97",
     dates: "Anticipated Graduation: December 2026",
-    courses: [
-      "Decision Making Under Uncertainty",
-      "Machine Learning",
-      "Mining Massive Datasets",
-    ],
+    courses: ["Decision Making Under Uncertainty", "Machine Learning", "Mining Massive Datasets"],
   },
   {
     id: "edu-northwestern",
@@ -52,15 +48,7 @@ export const education = [
 ];
 
 export const skills = {
-  programming: [
-    "Python",
-    "SQL",
-    "C++",
-    "JavaScript",
-    "TypeScript",
-    "Java",
-    "C#",
-  ],
+  programming: ["Python", "SQL", "C++", "JavaScript", "TypeScript", "Java", "C#"],
   cloud: [
     "Kubernetes",
     "Docker",
@@ -70,8 +58,8 @@ export const skills = {
     "Git",
     "Airflow",
   ],
-  ai: ["PyTorch", "TensorFlow", "Langflow"],
-  web: ["React", "Node.js", "Express", "REST APIs", "HTML", "CSS"],
+  ai: ["PyTorch", "TensorFlow", "OpenAI API", "LangChain", "Redis", "PostgreSQL"],
+  web: ["FastAPI", "React", "Node.js", "Express", "REST APIs", "HTML", "CSS"],
 };
 
 export type ExperienceEntry = {
@@ -89,12 +77,25 @@ export const experience: ExperienceEntry[] = [
     id: "exp-ironclad",
     role: "Software Engineering Intern",
     org: "Ironclad",
-    dates: "June 2026 – Present",
+    dates: "June 2026 – August 2026",
     bullets: [
-      "Architecting an end-to-end contract lifecycle platform that transforms chat-based procurement requests into structured contracting workflows, coordinating agent orchestration, information retrieval, decision-making, and downstream execution processes.",
-      "Developing specialized contract classification and risk assessment agents that leverage retrieved contract metadata and business context to generate provenance-aware recommendations and structured outputs for redlining, execution, and review workflows.",
+      "Architected and implemented a TypeScript agent orchestration system integrating chat APIs, conversation state, structured tool interfaces, and internal services to execute multi-step contract workflows from natural-language requests; automated intake through draft generation for workflows targeting ~70% faster time-to-usable-draft.",
+      "Built the end-to-end execution engine for retrieval, enrichment, classification, risk evaluation, and routing, defining typed request/response schemas and tool-call interfaces to pass structured state across agents and ground execution in contract metadata and organizational context.",
+      "Developed a configuration compiler and runtime that parses natural-language company policies into typed execution configs, converts configs into inspectable decision graphs for verification, and interprets approved configs at runtime through deterministic branching, state transitions, and tool invocations; validated execution against workflows from 2 enterprise customers.",
     ],
     action: { label: "Ironclad", href: "/work/ironclad" },
+  },
+  {
+    id: "exp-vortexnet",
+    role: "Software Engineering Intern",
+    org: "VortexNet",
+    dates: "January 2026 – June 2026",
+    bullets: [
+      "Architected an AI data query platform combining Text-to-SQL and RAG, with hot-swappable OpenAI/Azure LLMs, automated schema introspection, and hybrid query routing with fallback, achieving 89% accuracy on 200+ evaluation cases.",
+      "Built a Text-to-SQL engine with sqlglot AST-based 4-layer security, multi-turn context, auto-repair recovering 72% of failed queries within ≤2 retries, and two-stage table selection reducing tokens 65% across 100+ table schemas.",
+      "Designed a RAG pipeline with semantic chunking, pgvector hybrid retrieval (vector + BM25), grounded-answer constraints, and citation verification, reducing fabricated responses 40% vs. baseline.",
+      "Engineered production infrastructure including 4-layer Redis caching cutting LLM API calls 55%, Celery async processing, row-level multi-tenant isolation, token-bucket rate limiting, and Docker/AWS CI/CD deployment.",
+    ],
   },
   {
     id: "exp-pwc",
@@ -137,7 +138,6 @@ export const projects: ProjectEntry[] = [
     name: "MuseLab: a Multi-Agent Literary Intelligence Platform",
     dates: "March 2026 – June 2026",
     bullets: [
-      "Designed a full-stack literary analysis platform using React, TypeScript, Express, and PostgreSQL, implementing literary-analysis services, semantic visualization engines, and built evaluation systems to support end-to-end revision workflows.",
       "Developed a 14-agent reasoning architecture combining literary-analysis agents with human-in-the-loop evaluation agents, enabling autonomous critique of both user manuscripts and the platform itself through specialized workflows for interpretation, software quality, UX evaluation, and design review.",
     ],
     action: { label: "MuseLab", href: "/work/muselab" },
