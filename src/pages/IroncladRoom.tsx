@@ -13,14 +13,7 @@ type ContractField = {
 };
 
 type StageId =
-  | "chat"
-  | "intake"
-  | "classify"
-  | "retrieve"
-  | "structure"
-  | "risk"
-  | "review"
-  | "execute";
+  "chat" | "intake" | "classify" | "retrieve" | "structure" | "risk" | "review" | "execute";
 
 const STAGES: {
   id: StageId;
@@ -283,7 +276,7 @@ export default function IroncladRoom() {
 
         <header className="iron-hero">
           <p className="iron-hero__eyebrow">
-            Ironclad · Software Engineering Intern · Jun 2026 – Present
+            Ironclad · Software Engineering Intern · Jun–Aug 2026
           </p>
           <h1 className="iron-hero__title">Contract lifecycle from chat</h1>
           <p className="iron-hero__lede">
@@ -293,7 +286,9 @@ export default function IroncladRoom() {
           </p>
           <div className="iron-badge-row">
             <span className="iron-badge iron-badge--live">Internship in progress</span>
-            <span className="iron-badge iron-badge--plan">Risk depth marked planned where evolving</span>
+            <span className="iron-badge iron-badge--plan">
+              Risk depth marked planned where evolving
+            </span>
           </div>
           <dl className="iron-meta">
             <div>
@@ -419,8 +414,8 @@ export default function IroncladRoom() {
           <p>
             Contract lifecycle management is orchestration under uncertainty: which playbook, which
             reviewer, which clause needs attention, and what must be remembered after execution.
-            Ironclad&apos;s product space is the institutional memory of agreements — this internship
-            focuses on turning chat-native procurement into that structured path.
+            Ironclad&apos;s product space is the institutional memory of agreements — this
+            internship focuses on turning chat-native procurement into that structured path.
           </p>
         </section>
 
@@ -442,10 +437,10 @@ export default function IroncladRoom() {
             </li>
           </ul>
           <p className="iron-caveat">
-            Scope note: this is an active internship (Jun 2026 – Present). Classification,
-            structuring, and review-oriented surfaces are described as in-progress architecture and
-            development. Risk assessment depth and full execution delivery are marked planned /
-            evolving where appropriate — this page does not claim a finished shipped product.
+            Scope note: this was a summer internship (Jun–Aug 2026). Classification, structuring,
+            and review-oriented surfaces are described as in-progress architecture and development.
+            Risk assessment depth and full execution delivery are marked planned / evolving where
+            appropriate — this page does not claim a finished shipped product.
           </p>
         </section>
 
@@ -477,9 +472,9 @@ export default function IroncladRoom() {
           <h2 id="iron-outcomes">Outcomes</h2>
           <p>
             Outcomes at this stage are architectural and developmental: a coherent lifecycle story
-            from chat to structured object with explicit human gates. Quantitative production metrics
-            are not claimed here because the internship is ongoing and full product delivery is out
-            of scope for this page.
+            from chat to structured object with explicit human gates. Quantitative production
+            metrics are not claimed here because the internship is ongoing and full product delivery
+            is out of scope for this page.
           </p>
         </section>
 
@@ -505,7 +500,6 @@ export default function IroncladRoom() {
             acceptance at review gates before anything becomes institutional record.
           </p>
         </section>
-
       </div>
     </article>
   );
