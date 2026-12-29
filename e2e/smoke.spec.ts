@@ -108,6 +108,14 @@ test.describe("site smoke", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
+  test("retired NU Solar page sends old links to Work", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/work/systems-signals");
+    await expect(page).toHaveURL(/\/work$/);
+    await expect(page.getByRole("heading", { name: "Ironclad" })).toBeVisible();
+    await expect(page.getByText(/NU Solar/)).toHaveCount(0);
+  });
+
   test("home navigation aligns and the map opens its project", async ({ page }) => {
     await stubSessionApi(page);
     await page.goto("/");
