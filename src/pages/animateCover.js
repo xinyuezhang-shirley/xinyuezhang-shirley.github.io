@@ -1,578 +1,1071 @@
-export function animateCover(root) {
-  const listeners = new AbortController();
-  let restore;
+export function animateCover(root, narrow, reducedMotion) {
+  const byId = (id) => root.querySelector("#" + id);
+  let introTimer;
+  const svg = byId("plate");
+  function add(parent, tag, attributes) {
+    const item = document.createElementNS(svg.namespaceURI, tag);
+    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+    (typeof parent === "string" ? byId(parent) : parent).append(item);
+    return item;
+  }
+  const group = (count, create) => Array.from({ length: count }, (_, index) => create(index));
+  const clamp = (value) => Math.max(0, Math.min(1, value));
+  const out = (value) => 1 - (1 - clamp(value)) ** 3;
+  const smooth = (value) => clamp(value) ** 2 * (3 - 2 * clamp(value));
+  const turn = Math.PI * 2;
+  const blue = "#1031ee";
+  const cover = byId("cover");
+  const query = (selector) => cover.querySelector(selector);
+  function set(node, attrs) {
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  }
 
-  function connect() {
-    const ratio = Math.min(1, 1120 / document.documentElement.clientWidth);
-    const endX = 720 + 554 * ratio,
-      endY = 806 + 56 * ratio;
-    const segment = " C1485 376 1512 762 " + endX + " " + endY;
-    const tangent = (endY - 762) / (1512 - endX);
-    root.querySelector("#trace").setAttribute("d", "M353 498 C478 636 630 425 1014 403" + segment);
-    root.querySelector("#rootline").setAttribute("d", "M692 446 Q843 409 1014 403" + segment);
-    for (const route of root.querySelectorAll(".atlas svg>path.thread,#carrier")) {
-      if (!route.dataset.base) route.dataset.base = route.getAttribute("d");
-      route.setAttribute(
-        "d",
-        route.dataset.base.replace("1060 909", "1060 " + (806 + 214 * tangent)),
-      );
+  if (narrow) {
+    const curve = "M390 641 Q288 612 203 642 T0 629";
+    const shape = "M390 641 Q288 612 203 642 T0 629V-600H390Z";
+    set(byId("paper"), { d: shape });
+    set(byId("baseSheet"), { height: 698 });
+    set(query("#cut path"), { d: shape });
+    set(byId("edge"), { d: curve });
+    set(query("#photo g"), { transform: "translate(-117 202) scale(.422)" });
+    set(query("#window use"), { transform: "translate(173 432) rotate(-16) scale(.49 .477)" });
+    set(query("#eye>use"), { transform: "translate(173 432) rotate(-16) scale(.51)" });
+    set(byId("back"), { d: "M-35 565 C-26 260 236 138 410 244" });
+    set(byId("trace"), { d: "M0 317 Q180 381 314 360 C450 340 261 645 359 756" });
+    set(byId("dream"), { transform: "translate(58 222) rotate(-6)", "font-size": 72 });
+    set(query("#lettering text:first-child"), { x: 13, y: 329, "font-size": 112, textLength: 258 });
+    set(query("#lettering text:last-child"), { x: 111, y: 664, "font-size": 107, textLength: 259 });
+    set(query(".mono"), { transform: "translate(-40 -28)" });
+    set(query(".blue"), { x: 20, y: 725, "font-size": 17, "letter-spacing": -0.7 });
+    set(byId("role"), { d: "M75 757 Q169 782 263 741" });
+    set(byId("amp"), { "font-size": 33, "letter-spacing": -1.35 });
+    set(query(".target"), { d: "M8 246H311V362H8ZM75 574H385V698H75Z" });
+
+    const white = add("arrival", "g", { "clip-path": "url(#cut)" });
+    const silhouette = add(white, "g", {
+      transform: "translate(-117 202) scale(.422)",
+      "clip-path": "url(#person)",
+    });
+    add(silhouette, "use", {
+      href: "#lettering",
+      transform: "scale(2.36967) translate(117 -202)",
+      opacity: 0.81,
+    });
+    const windows = [
+      [18, 228, 73, 12],
+      [106, 261, 63, 10],
+      [185, 238, 85, 14],
+      [236, 257, 35, 7],
+      [115, 542, 99, 16],
+      [243, 570, 68, 9],
+      [286, 551, 75, 14],
+      [68, 595, 55, 6],
+    ];
+    windows.forEach(([x, y, width, height], index) =>
+      set(query("#bar" + index + " rect"), { x, y: y + (index < 4 ? 45 : 54), width, height }),
+    );
+  }
+
+  function sizeCover() {
+    const width = narrow ? 390 : 1440;
+    const height = (width * cover.clientHeight) / cover.clientWidth;
+    const base = narrow ? 795 : 806;
+    const offset = height - base;
+    set(cover, { viewBox: "0 " + -offset + " " + width + " " + height });
+    if (!narrow) {
+      set(byId("paper"), { d: "M0 -1000H1440V680Q1120 601 891 715T350 720Q150 638 0 655Z" });
+      set(byId("back"), { d: "M116 506 C314 90 773 63 1221 339 Q1463 503 1370 605" });
     }
   }
-  connect();
-  window.addEventListener("resize", connect, { signal: listeners.signal });
+  sizeCover();
+  const titleButton = query(".target");
   const flash = () => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    root.querySelectorAll("#blocks .cut").forEach((piece, index) => {
-      piece.getAnimations().forEach((animation) => animation.cancel());
+    if (reducedMotion) return;
+    const blocks = byId("blocks");
+    blocks.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+    query("#blocks").animate([{ opacity: 1 }, { opacity: 1 }, { opacity: 0 }], { duration: 410 });
+    cover.querySelectorAll(".cut").forEach((piece, index) => {
       piece.animate(
         [
-          { opacity: 1, transform: "translateX(var(--dx))" },
-          { opacity: 1, transform: "translateX(4px)" },
-          { opacity: 0 },
-          { opacity: 1, transform: "translateX(-8px)" },
+          { transform: "translateX(var(--dx))" },
+          { opacity: 0.08 },
+          { transform: "translateX(-5px)", opacity: 0.88 },
           { opacity: 0 },
         ],
-        { duration: 490, delay: (index % 3) * 48, easing: "steps(2,end)" },
+        { duration: 320, delay: (index % 3) * 33, easing: "steps(2,end)" },
       );
     });
-    root
-      .querySelector("#blocks")
-      .animate([{ opacity: 1 }, { opacity: 1 }, { opacity: 0 }], { duration: 610 });
   };
-  const find = (selector) => root.querySelector(selector);
-  const svg = find("svg"),
-    arrival = find("#arrival"),
-    eye = find("#eye");
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const carrier = find("#carrier");
-  let distance = carrier.getTotalLength();
-  const forms = [...root.querySelectorAll(".form")].map((form, index) => [
-    ...form.querySelectorAll(
-      index === 4 ? "#choice" : !index ? "path" : index === 3 ? ":scope > ellipse" : "ellipse",
-    ),
+  titleButton.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") flash();
+  });
+  titleButton.addEventListener("click", flash);
+  titleButton.addEventListener("focus", flash);
+  titleButton.addEventListener("keydown", (event) => {
+    if (["Enter", " "].includes(event.key)) {
+      event.preventDefault();
+      flash();
+    }
+  });
+  if (!reducedMotion) {
+    byId("arrival").animate([{ opacity: 0 }, { opacity: 0.82 }, { opacity: 0.4 }, { opacity: 1 }], {
+      duration: 395,
+      easing: "steps(3,end)",
+    });
+    introTimer = setTimeout(flash, 115);
+  }
+  const lettering = byId("dream");
+  const letters = Array.from(lettering.textContent, (letter, index) => [
+    letter,
+    lettering.getStartPositionOfChar(index).x,
   ]);
-  forms.flat().forEach((ring) => (ring.dataset.rest = ring.getAttribute("transform") || ""));
-  const guides = [...root.querySelectorAll('.atlas textPath:not([href="#verse"])')];
-  const clamp = (value) => Math.max(0, Math.min(1, value));
-  const tau = 2 * Math.PI;
-  const glyphs = find("#dream");
-  const letterOffsets = Array.from(
-    glyphs.textContent,
-    (_, index) => glyphs.getStartPositionOfChar(index).x,
-  );
-  const group = document.createElementNS(svg.namespaceURI, "g");
-  for (const attr of glyphs.attributes) group.setAttribute(attr.name, attr.value);
-  glyphs.replaceWith(group);
-  group.replaceChildren(
-    ...Array.from(glyphs.textContent, (letter, index) => {
-      const span = document.createElementNS(svg.namespaceURI, "text");
-      span.style.transformOrigin = "center";
-      span.style.transformBox = "fill-box";
-      span.setAttribute("x", letterOffsets[index]);
-      span.setAttribute("y", 0);
-      span.textContent = letter;
-      if (!motion.matches) {
-        const frames = Array.from({ length: 49 }, (_, step) => {
-          const phase = (step * Math.PI) / 24 + index * 0.58;
-          return {
-            transform:
-              "translate(" +
-              (8 * Math.cos(phase) + 3 * Math.sin(2 * phase)) +
-              "px," +
-              (9 * Math.sin(phase) + 3 * Math.cos(2 * phase)) +
-              "px) rotate(" +
-              2 * Math.sin(phase) +
-              "deg)",
-          };
-        });
-        span.animate(frames, { duration: 13200 + index * 217, iterations: Infinity });
-      }
-      return span;
-    }),
-  );
-  const dust = find("#transfer");
+  lettering.replaceChildren();
+  letters.forEach(([letter, x], index) => {
+    const glyph = add(lettering, "tspan", { x, y: 0 });
+    glyph.textContent = letter;
+    if (!reducedMotion) {
+      add(glyph, "animate", {
+        attributeName: "dy",
+        values: narrow ? "0;4;0;-4;0" : "0;9;0;-9;0",
+        dur: "11s",
+        begin: -(index * 0.98) + "s",
+        repeatCount: "indefinite",
+        calcMode: "spline",
+        keySplines: ".3 .5 .6 1;.4 0 .6 .5;.3 .5 .6 1;.4 0 .6 .5",
+      });
+    }
+  });
   let seed = 42;
   function sample() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
-  for (let index = 0; index < 310; index++) {
-    const path = find("#edge");
-    const ratio = 0.38 + 0.56 * sample();
-    const point = path.getPointAtLength(path.getTotalLength() * ratio);
-    const fleck = document.createElementNS(svg.namespaceURI, "rect");
-    const size = 0.6 + sample() * 2.6;
-    fleck.setAttribute("width", size);
-    fleck.setAttribute("height", size);
-    fleck.setAttribute("fill", sample() > 0.84 ? "#213dec" : "#1c2027");
-    fleck.setAttribute("x", point.x);
-    fleck.setAttribute("y", point.y);
-    const drop = 7 + sample() ** 2 * 44;
-    dust.append(fleck);
-    if (motion.matches) fleck.setAttribute("opacity", ".24");
-    else
-      fleck.animate(
+  const edge = byId("edge");
+  const lengthEdge = edge.getTotalLength();
+  group(narrow ? 120 : 270, () => {
+    const point = edge.getPointAtLength(lengthEdge * (0.28 + 0.67 * sample()));
+    const size = (0.6 + sample() * 2.6) * (narrow ? 0.61 : 1);
+    const speck = add("transfer", "rect", {
+      x: point.x,
+      y: point.y,
+      width: size,
+      height: size,
+      fill: sample() > 0.84 ? blue : "#16182b",
+      opacity: 0.24,
+    });
+    const drop = (7 + sample() ** 2 * 38) * (narrow ? 0.65 : 1);
+    if (!reducedMotion)
+      speck.animate(
         [
-          { transform: "translate(0,-5px)", opacity: 0.88 },
+          { transform: "translateY(-3px)", opacity: 0.8 },
           { transform: "translate(" + -drop * 0.24 + "px," + drop + "px)", opacity: 0 },
         ],
-        { duration: 2700 + sample() * 4200, delay: -sample() * 7100, iterations: Infinity },
+        { duration: 2850 + sample() * 4200, delay: -sample() * 7100, iterations: Infinity },
       );
-  }
-
-  let start = 0,
-    frame = 0,
-    previous = 0,
-    playing = false,
-    progress = 0,
-    mapVisible = false;
-
-  const steam = [...root.querySelectorAll(".form")[2].querySelectorAll("path")];
-  const titles = [...root.querySelectorAll(".chapter")];
-  const artwork = [...root.querySelectorAll(".form")];
-  const filament = find("#tail");
-  let goal = 0,
-    pace = 0;
-  function locate() {
-    const box = find(".atlas").getBoundingClientRect();
-    goal = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    mapVisible = box.top + box.height * 0.04 < innerHeight;
-    find("#end").style.opacity = motion.matches ? 1 : 0;
-    if (motion.matches) return;
-    find("#tides").setAttribute("transform", "translate(0 " + 24 * (1 - goal) + ")");
-  }
-  function track() {
-    const rate =
-      0.19 -
-      0.078 *
-        Math.max(
-          ...[0.29, 0.53, 0.72].map((stop) => Math.exp(-(((progress - stop) / 0.047) ** 2))),
-        );
-    const delta = goal - progress;
-    progress = Math.abs(delta) < 0.0001 ? goal : progress + delta * rate;
-    pace = pace * 0.7 + 0.3 * Math.min(1, Math.abs(delta) * 12);
-    const position = progress * distance;
-    const point = carrier.getPointAtLength(position);
-    const ahead = carrier.getPointAtLength(Math.min(distance, position + 3));
-    const angle = (Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180) / Math.PI;
-    const color = point.y > 2360 ? "white" : "#213dec";
-    const star = find("#traveler");
-    star.setAttribute(
-      "transform",
-      "translate(" +
-        point.x +
-        " " +
-        point.y +
-        ") rotate(" +
-        angle +
-        ") scale(" +
-        (1 + pace * 0.86) +
-        " " +
-        (1 - pace * 0.28) +
-        ")",
-    );
-    star.firstElementChild.setAttribute("fill", color);
-    if (pace > 0.01) {
-      const trail = Array.from({ length: 11 }, (_, index) =>
-        carrier.getPointAtLength(position - Math.sign(delta) * index * pace * 12),
-      );
-      filament.setAttribute("d", "M" + trail.map((dot) => dot.x + " " + dot.y).join("L"));
-      filament.setAttribute("stroke", color);
-    }
-    filament.style.opacity = pace * 0.82;
-  }
-  function intro(time) {
-    const amount = clamp((time - 430) / 1190);
-    eye.style.opacity = clamp(time / 150);
-    dust.style.opacity = clamp((time - 1050) / 540);
-    find("#dream").style.opacity = clamp((time - 300) / 760);
-    find("#backdrop").style.opacity = 0.46 * amount;
-    find("#outline").style.opacity = clamp((time - 980) / 550);
-    const line = find("#rootline");
-    line.style.strokeDasharray = "1400";
-    line.style.strokeDashoffset = 1400 * (1 - clamp((time - 140) / 1280));
-    line.style.opacity = clamp(time / 210) * (1 - amount);
-    find("#traveler").style.opacity = motion.matches ? 0 : clamp((time - 1250) / 280);
-    arrival.style.opacity = clamp(amount * 3);
-    if (time > 520 && time < 1580 && !motion.matches && !find("#blocks").dataset.started) {
-      find("#blocks").dataset.started = "true";
-      flash();
-    }
-  }
-  const levels = [0, 0, 0, 0, 0];
-  const concepts = [
-    ["language", 221, 916, [0], "verse"],
-    ["poetry", 402, 978, [0], "rhythm"],
-    ["patterns", 736, 1074, [0, 1], "structure"],
-    ["meaning", 682, 962, [0, 1], "interpretation"],
-    ["context", 954, 994, [1, 4], "setting"],
-    ["human", 1154, 920, [1], "perspective"],
-    ["preference", 790, 1240, [1, 2], "taste"],
-    ["food", 924, 1355, [2], "flavor"],
-    ["discovery", 646, 1415, [2, 3], "exploration"],
-    ["habit", 337, 1515, [3], "practice"],
-    ["care", 166, 1455, [3], "rest"],
-    ["feedback", 713, 1741, [3, 4], "reflection"],
-    ["choice", 1098, 1690, [2, 4], "tradeoff"],
-    ["risk", 1299, 1836, [4], "impact"],
-    ["bias", 1330, 1519, [1, 4], "assumption"],
+  });
+  const destinations = [
+    "/work/echo",
+    "/research/differ",
+    "/work/nommi",
+    "https://restie.vercel.app",
+    "/work/rooted",
   ];
-  const terms = [...root.querySelectorAll(".term")];
-  terms.forEach((term, index) => {
-    const label = document.createElementNS(svg.namespaceURI, "g");
-    label.id = "atlas-label-" + index;
-    label.append(...term.children);
-    label.querySelector("rect").setAttribute("fill", "#213dec");
-    label.querySelector("text").setAttribute("fill", "white");
-    term.append(label);
-    term.insertAdjacentHTML(
-      "beforeend",
-      `
-      <clipPath id="slice-${index}"><rect x="-115" y="-8" width="230" height="9"/></clipPath>
-      <g class="splice" aria-hidden="true" clip-path="url(#slice-${index})">
-        <use href="#${label.id}"/>
-      </g>`,
-    );
+  const mobileTrail =
+    "M659 35 C629 139 482 112 530 249 S674 494 557 577 C421 681 8 480 14 741 C18 1054 600 852 646 1097 S334 1271 107 1359 C-148 1514 245 1640 400 1622 C702 1566 659 1767 667 1974";
+  const mobileWeb = [
+    ["M213 199L289 128", "M390 121L493 160", "M572 175L602 244"],
+    ["M153 642L108 552", "M161 536L264 548", "M387 551L543 573"],
+    ["M156 1015L322 1053", "M335 1056L458 1095"],
+    ["M308 1274L215 1358", "M230 1248L130 1236"],
+    ["M197 1574L274 1625", "M361 1644L411 1652", "M505 1666L584 1736"],
+  ];
+  if (narrow) {
+    set(svg, { viewBox: "0 0 680 1990" });
+    const transform = (id, value) => set(byId(id), { transform: value });
+    transform("print", "translate(-12 -38) scale(.685)");
+    set(byId("joinPrint"), { height: 3020 });
+    set(byId("joinPrint").firstElementChild, { height: 2960 });
+    const stops = byId("dissolve").children;
+    set(stops[1], { offset: ".075" });
+    set(stops[2], { offset: ".913" });
+    set(byId("starMask").lastElementChild, { x: 398, y: 1630 });
+    set(byId("skyEdge"), {
+      d: "M520 0H704L724 292L837 742L637 533H207V513H107V484H34V452H0V215H55V158H130V132H220V96H305V75H363V50H436V24H520Z",
+    });
+    for (const layer of Array.from(byId("print").children).slice(3))
+      set(layer, { transform: "translate(0 1706)" });
+    transform("echo", "translate(-20 134) scale(.68)");
+    transform("differ", "translate(-475 488) scale(.7)");
+    transform("nommi", "translate(521 1140) rotate(-14) scale(.98)");
+    transform("steam", "translate(-106 458)");
+    transform("restie", "translate(153 1464) scale(.75)");
+    transform("tree", "translate(-48 940) scale(.792)");
+    for (const id of ["fan", "strands", "centerLine", "sparks"])
+      transform(id, "translate(557 577) scale(.71) translate(-848 -651)");
+    byId("route").replaceChildren();
+    set(byId("guide"), { d: mobileTrail });
+    add("route", "use", { href: "#guide", fill: "none", stroke: blue, "stroke-width": 2 });
+    add("route", "path", {
+      d: "M557 577 C421 681 8 480 14 741 C18 1054 600 852 646 1097 C596 856 34 1049 30 741 C22 492 421 681 557 577",
+      fill: "url(#sweep)",
+    });
+    byId("connections").replaceChildren();
+    mobileWeb.flat().forEach((path) => add("connections", "path", { d: path }));
+    const names = [
+      [54, 294, 172, 343],
+      [84, 817, 124, 252],
+      [42, 1167, 115, 301],
+      [314, 1468, 114, 259],
+      [42, 1808, 108, 304],
+    ];
+    const captions = [
+      [30, 47],
+      [83, 339],
+      [74, 873],
+      [42, 1210],
+      [302, 1516],
+      [45, 1854],
+    ];
+    Array.from(byId("names").children).forEach((name, index) => {
+      const [x, y, size, textLength] = names[index];
+      set(name, { x, y, "font-size": size, textLength });
+    });
+    Array.from(byId("captions").children).forEach((caption, index) => {
+      const [x, y] = captions[index];
+      set(caption, { x, y });
+    });
+  }
+  function externalAttrs(index) {
+    return destinations[index].startsWith("https:") ? { target: "_blank", rel: "noopener" } : {};
+  }
+  Array.from(byId("captions").children)
+    .slice(1)
+    .forEach((caption, index) => {
+      const link = add("captions", "a", { href: destinations[index], ...externalAttrs(index) });
+      link.append(caption);
+    });
+  const rays = [
+    [636, 533, 685, 536, -6, "#0d0d12"],
+    [579, 470, 700, 544, 12, "url(#shade)"],
+    [723, 311, 779, 465, -17, "url(#blue)"],
+    [902, 354, 837, 461, -26, "url(#blue)"],
+    [910, 425, 926, 401, -9, "#bad6ff"],
+    [1274, 294, 1260, 381, -10, "#e7f1ff"],
+    [1199, 514, 1041, 592, -20, "#0b0c12"],
+    [1082, 555, 1049, 603, -8, "url(#shade)"],
+    [1264, 540, 1259, 668, -9, "#e1ecff"],
+    [1265, 623, 1182, 697, -6, "url(#shade)"],
+    [1194, 615, 1143, 657, -10, "url(#ray)"],
+    [1177, 675, 1190, 687, -14, "#8aaaff"],
+    [1181, 744, 1092, 733, 7, "#1237dd"],
+    [1215, 758, 1219, 821, -16, "url(#shade)"],
+    [1294, 842, 1286, 922, 12, "#080910"],
+    [1046, 801, 996, 778, 6, "#95befb"],
+    [721, 956, 769, 827, 7, "#bfd7ff"],
+    [531, 866, 657, 810, -6, "#101017"],
+    [611, 838, 773, 804, -12, "url(#shade)"],
+    [684, 768, 785, 736, -5, "#2346ee"],
+    [709, 702, 765, 673, 5, "#bad4ff"],
+  ];
+  const streams = rays.map(([endX, endY, cutX, cutY, bend, fill], index) => {
+    const path = add("fan", "path", { fill });
+    const stroke = add("strands", "path", {
+      stroke: index % 4 ? "#1b43db" : "#10132b",
+      "stroke-width": index % 3 ? 1.15 : 1.8,
+      opacity: index % 3 ? 0.4 : 0.72,
+    });
+    const pulse = add("sparks", "path", {
+      fill: "none",
+      stroke: index % 3 ? "#1746f9" : "white",
+      "stroke-width": 2.2,
+      pathLength: 1,
+    });
+    if ([3, 8, 13, 18].includes(index))
+      add("fan", "use", { href: "#plane" + index, opacity: 0.32, style: "filter:url(#texture)" });
+    set(path, { id: "plane" + index });
+    const pixels =
+      index === 7 || index === 11 || index === 13
+        ? group(5, (slot) =>
+            add("sparks", "rect", {
+              width: slot % 2 ? 3 : 5,
+              height: slot % 2 ? 3 : 5,
+              fill: blue,
+            }),
+          )
+        : [];
+    return { path, stroke, pulse, endX, endY, cutX, cutY, bend, pixels };
   });
-  const roads = [...root.querySelectorAll(".road")];
-  const lands = [...root.querySelectorAll(".land")];
-  const targets = [...root.querySelectorAll(".atlas .target")];
-  const markers = [...root.querySelectorAll('.atlas circle[r="16"]')];
-  let activeProject = -1,
-    activated = 0,
-    hover = -1,
-    prior = 0,
-    release,
-    linked = [],
-    pinned = -1;
-  function signal(index) {
-    if (motion.matches) return;
-    const term = terms[index];
-    term.classList.remove("signal");
-    void term.getBoundingClientRect();
-    term.classList.add("signal");
-  }
-  function select(ids = []) {
-    linked = ids;
-    activeProject = ids[0] ?? -1;
-    activated = performance.now();
-    const visible = concepts.map((item) => item[3].some((id) => ids.includes(id)));
-    terms.forEach((term, index) => {
-      term.classList.toggle("lit", visible[index]);
-      term.style.opacity = !ids.length || visible[index] ? 1 : 0.32;
-      term.setAttribute("aria-pressed", String(index === pinned));
-      if (visible[index] && (hover === index + 10 || term.classList.contains("anchor")))
-        signal(index);
-    });
-    roads.forEach((road) => {
-      const pair = road.dataset.pair.split(",").map(Number);
-      const lit =
-        pair.every((index) => visible[index]) &&
-        pair.some((id) =>
-          concepts[id][3].some(
-            (project) =>
-              ids.includes(project) &&
-              concepts[pair.find((other) => other !== id)][3].includes(project),
-          ),
-        );
-      road.classList.toggle("lit", lit);
-      road.style.opacity = !ids.length ? "" : lit ? 1 : 0.32;
-    });
-    artwork.forEach((art, index) => {
-      const live = ids.includes(index);
-      art.style.opacity = !ids.length || live ? 1 : 0.34;
-      titles[index].style.opacity = !ids.length || live ? 1 : 0.55;
-      guides[index].style.fill = live ? "#213dec" : "";
-      markers[index].style.fill = !ids.length || live ? "#213dec" : "#a4aec4";
-    });
-    lands.forEach(
-      (land, index) =>
-        (land.style.opacity = !ids.length
-          ? 0.92
-          : ids.some((id) => Math.floor(id / 2) === index)
-            ? 1
-            : 0.4),
+  function propagate(stream, index, fire, force) {
+    const { endX, endY, cutX, cutY, bend, path, stroke, pulse, pixels } = stream;
+    const delay = (index % 5) * 0.036;
+    const reach = out((time - delay) / 1.04);
+    const front = clamp((fire - delay) / 1.25);
+    const swell = Math.sin(Math.PI * front) * force;
+    const distance = Math.hypot(endX - 848, endY - 651);
+    const horizontal = (651 - endY) / distance,
+      vertical = (endX - 848) / distance;
+    function point(x, y, ratio, offset) {
+      return [
+        848 + (x - 848) * ratio * reach + horizontal * offset * reach,
+        651 + (y - 651) * ratio * reach + vertical * offset * reach,
+      ];
+    }
+    function control(x, y, ratio, depth) {
+      const drift =
+        Math.sin(4 * ratio - 1.4 * time + index) * 2.8 +
+        swell * 10 * Math.exp(-((ratio - front) ** 2) / 0.08);
+      return point(x, y, ratio, bend * depth + drift);
+    }
+    const endpoint = point(endX, endY, 1, 0);
+    const cut = point(cutX, cutY, 1, 0);
+    const first = control(endX, endY, 0.33, 1),
+      last = control(endX, endY, 0.67, 0.84);
+    path.setAttribute(
+      "d",
+      "M848 651C" +
+        [first, last, endpoint] +
+        "L" +
+        cut +
+        "C" +
+        [control(cutX, cutY, 0.68, 0.48), control(cutX, cutY, 0.36, 0.85), 848, 651] +
+        "Z",
     );
-    update();
-  }
-  function reset() {
-    hover = -1;
-    select(pinned < 0 ? [] : concepts[pinned][3]);
-  }
-  function stamp(index) {
-    const marker = markers[index];
-    if (marker.parentNode.querySelector(".stamp")) return;
-    marker.insertAdjacentHTML("beforebegin", '<circle class="stamp" r="23"/>');
-    try {
-      sessionStorage.setItem("atlas-seen-" + index, "1");
-    } catch {}
-  }
-  function wire(area, enter, click) {
-    area.onpointerenter = (event) => {
-      if (event.pointerType !== "touch") enter();
-    };
-    area.onpointerleave = () => {
-      reset();
-    };
-    area.onfocus = enter;
-    area.onblur = () => {
-      reset();
-    };
-    area.onclick = click;
-    area.onkeydown = (event) => {
-      if (area.matches(".term") && (event.key === "Enter" || event.key === " ")) {
-        event.preventDefault();
-        click();
-      }
-    };
-  }
-  targets.forEach((area, index) => {
-    try {
-      if (sessionStorage.getItem("atlas-seen-" + index)) stamp(index);
-    } catch {}
-    wire(
-      area,
-      () => {
-        clearTimeout(release);
-        hover = index;
-        select([index]);
-      },
-      () => stamp(index),
-    );
-  });
-  terms.forEach((term, index) => {
-    const enter = () => {
-      clearTimeout(release);
-      hover = 10 + index;
-      select(concepts[index][3]);
-    };
-    wire(term, enter, () => {
-      pinned = pinned === index ? -1 : index;
-      reset();
-    });
-  });
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === "Escape") {
-        pinned = -1;
-        reset();
-      }
-    },
-    { signal: listeners.signal },
-  );
-  wire(
-    find(".target"),
-    () => {
-      if (playing && !motion.matches) flash();
-    },
-    flash,
-  );
-  function measureStops() {
-    distance = carrier.getTotalLength();
-    return ["325 921", "1090 908", "819 1305", "305 1500", "970 1710"].map((coord) => {
-      const measure = carrier.cloneNode();
-      const route = carrier.getAttribute("d");
-      measure.setAttribute("d", route.slice(0, route.indexOf(coord) + coord.length));
-      return measure.getTotalLength() / distance;
-    });
-  }
-  let stops = measureStops();
-  window.addEventListener(
-    "resize",
-    () => {
-      stops = measureStops();
-    },
-    { signal: listeners.signal },
-  );
-  function activateStop() {
-    const crossing = stops.findIndex(
-      (value) => (prior < value && progress >= value) || (prior > value && progress <= value),
-    );
-    prior = progress;
-    if (pinned >= 0 || hover !== -1 || crossing === -1 || motion.matches) return;
-    clearTimeout(release);
-    select([crossing]);
-    release = setTimeout(() => {
-      if (hover === -1) reset();
-    }, 1350);
-  }
-  function current(time) {
-    const elapsed = performance.now() - activated;
-
-    carrier.style.opacity = 0;
-    forms.forEach((shape, index) => {
-      const hovered = linked.includes(index) && !motion.matches;
-      if (!hovered && !levels[index]) return;
-      levels[index] = hovered
-        ? Math.min(1, levels[index] + 0.16)
-        : Math.max(0, levels[index] - 0.095);
-      const energy = levels[index];
-      const cycle = ((performance.now() - activated) / 2200) * tau;
-      guides[index].setAttribute(
-        "startOffset",
-        String(
-          [54, 0, 0, 24, 80][index] +
-            energy * (0.6 + 0.4 * Math.sin(cycle)) * [18, 19, 10, 18, 22][index],
-        ),
+    const trace = "M848 651C" + [first, last, point(endX, endY, 1.08, index % 2 ? -7 : 5)];
+    stroke.setAttribute("d", trace);
+    pulse.setAttribute("d", trace);
+    beam(pulse, front, 0.16, force);
+    pixels.forEach((pixel, slot) => {
+      const position = point(
+        endX,
+        endY,
+        0.98 + 0.018 * slot + swell * 0.07,
+        [0, 8, -6, 14, -12][slot],
       );
-      shape.forEach((ring, order) => {
-        const depth = order / Math.max(1, shape.length - 1);
-        const phase = cycle - depth * 6.1;
-        const amplitude = energy * (0.8 + 0.2 * Math.cos(phase));
-        const wave = Math.sin(phase) * amplitude;
-        const lift = Math.cos(phase) * amplitude;
-        let pose;
-        if (index === 0) {
-          const crest = energy * Math.sin(cycle - depth * 0.9);
-          ring.setAttribute(
-            "d",
-            "M135 " +
-              (1231 + order * 4) +
-              " C226 " +
-              (1222 + order * 4 + crest * 32) +
-              " " +
-              (213 + crest * 44) +
-              " " +
-              (1031 + order * 13) +
-              " " +
-              (311 + crest * 44) +
-              " " +
-              (1031 + order * 13) +
-              " S424 " +
-              (1211 + order * 5 - crest * 48) +
-              " 557 " +
-              (1121 + order * 5),
-          );
-          pose = "translate(0 0)";
-        } else if (index === 3) {
-          if (order === 0)
-            find("#eyes").style.transform =
-              "scaleY(" + (1 - 0.93 * energy * Math.pow(Math.max(0, Math.sin(cycle)), 36)) + ")";
-          pose =
-            "rotate(" +
-            energy * 12 * Math.sin(cycle) +
-            ") scale(" +
-            (1 + 0.15 * energy * Math.sin(cycle + depth * 6.28)) +
-            ")";
-        } else if (index === 4) {
-          const fraction = (elapsed % 3000) / 3000;
-          const pathLength = ring.getTotalLength();
-          const step = energy > 0 && hovered ? Math.min(1, fraction * 1.5) : 1;
-          ring.style.strokeDasharray = pathLength + " " + pathLength;
-          ring.style.strokeDashoffset = String(pathLength * (1 - step));
-          const cursor = ring.getPointAtLength(step * pathLength);
-          find("#chosen").setAttribute("cx", cursor.x);
-          find("#chosen").setAttribute("cy", cursor.y);
-          return;
-        } else if (index === 1) {
-          const split = Math.tanh((depth - 0.5) * 8) * energy * (1 - Math.cos(cycle)) * 0.5;
-          pose = "translate(" + split * 34 + " " + -split * 29 + ") rotate(" + split * 9 + ")";
-        } else {
-          pose =
-            "translate(0 " +
-            wave * 8 +
-            ") scale(" +
-            (1 + lift * 0.09) +
-            " " +
-            (1 + wave * 0.14) +
-            ")";
-          if (order === 0)
-            steam.forEach((line, slot) => {
-              const rise = (cycle / tau + slot / 3) % 1;
-              line.setAttribute(
-                "transform",
-                "translate(" +
-                  energy * 7 * Math.sin(cycle + slot) +
-                  " " +
-                  -energy * rise * 42 +
-                  ")",
-              );
-              line.style.opacity = 1 - energy + energy * Math.sin(Math.PI * rise);
-            });
-        }
-        ring.setAttribute("transform", pose + " " + ring.dataset.rest);
-        ring.style.strokeWidth = String([1.3, 1.3, 1.3, 1.25, 1.5][index] + 0.65 * amplitude);
+      set(pixel, {
+        x: position[0],
+        y: position[1],
+        opacity: reach * (0.46 + 0.32 * Math.sin(time * 2 + slot) + 0.18 * swell),
       });
     });
+  }
+  const curls = group(11, (index) =>
+    add("centerLine", "path", {
+      stroke: index % 3 ? "#3469f5" : "#1227da",
+      "stroke-width": index % 3 ? 1.1 : 1.55,
+      opacity: 0.63,
+    }),
+  );
+  const echo = group(16, (index) =>
+    add("echo", "path", { "stroke-width": index === 0 ? 2 : 1.35 }),
+  );
+  const crest = add("echo", "path", { fill: "url(#fade)", stroke: "none" });
+  const rings = group(14, (index) =>
+    add("loops", "ellipse", { rx: 76 - index * 0.98, ry: 142 - index * 2.1 }),
+  );
+  const bowl = group(13, (index) => add("bowl", "ellipse", { "stroke-width": 1.55 }));
+  const steam = group(3, (column) =>
+    group(9, (index) => add("steam", "rect", { width: 6, height: 6 })),
+  );
+  const petals = group(16, (index) =>
+    add("petals", "ellipse", {
+      rx: 48,
+      ry: 92,
+      cy: -76,
+      fill: [1, 5, 9, 12].includes(index) ? (index === 12 ? blue : "url(#blue)") : "none",
+    }),
+  );
+  const branches = [
+    "M798 1005V1036H721V1085H660V1109H614V1148",
+    "M798 1005V1036H721V1085H660V1109H722V1186",
+    "M798 1005V1036H863V1080H814V1127H786V1194",
+    "M798 1005V1036H863V1080H814V1127H846V1162",
+    "M798 1005V1036H863V1080H891",
+  ];
+  branches.forEach((path, index) =>
+    add("tree", "path", {
+      d: path,
+      fill: "none",
+      stroke: blue,
+      "stroke-width": index === 2 ? 4.6 : 1.45,
+    }),
+  );
+  const tips = [
+    [614, 1148],
+    [722, 1186],
+    [786, 1194],
+    [846, 1162],
+    [798, 1005],
+  ].map(([x, y], index) =>
+    add("tree", "rect", {
+      x: x - 7,
+      y: y - 7,
+      width: 14,
+      height: 14,
+      fill: blue,
+      opacity: [1, 0.72, 1, 0.79, 1][index],
+    }),
+  );
+  const traced = add("tree", "path", {
+    fill: "none",
+    stroke: "#001abe",
+    "stroke-width": 5.8,
+    pathLength: 1,
+  });
+  const cursor = add("tree", "rect", { width: 14, height: 14, fill: blue });
+  const legend = narrow
+    ? [
+        ["language", 332, 114],
+        ["patterns", 552, 165, 1],
+        ["context", 97, 536],
+        ["meaning", 325, 548],
+        ["taste", 139, 998],
+        ["habit", 312, 1256, 1],
+        ["feedback", 290, 1644],
+        ["choice", 467, 1652, 1],
+      ]
+    : [
+        ["language", 414, 109],
+        ["patterns", 651, 152, 1],
+        ["context", 1023, 115],
+        ["meaning", 744, 261],
+        ["taste", 264, 774],
+        ["habit", 465, 808, 1],
+        ["feedback", 640, 894],
+        ["choice", 922, 920, 1],
+      ];
+  const terms = legend.map(([name, x, y, hot], index) => {
+    const parent = add("labels", "g", { transform: "translate(" + x + " " + y + ")" });
+    const width = name.length * 12.4 + 22;
+    const label = add(parent, "g", { id: "word" + index });
+    const tile = add(label, "rect", {
+      x: -width / 2,
+      y: -16,
+      width,
+      height: 32,
+      fill: blue,
+      opacity: hot ? 1 : 0,
+    });
+    const text = add(label, "text", {
+      "text-anchor": "middle",
+      y: 7,
+      style: "fill:" + (hot ? "white" : "#080b12") + ";font-size:" + (index === 3 ? 17 : 21) + "px",
+    });
+    text.textContent = name;
+    const clip = add(parent, "clipPath", { id: "cut" + index });
+    const slice = add(clip, "rect", { x: -110, y: -4, width: 220, height: 9 });
+    const cut = add(parent, "g", { "clip-path": "url(#cut" + index + ")" });
+    const duplicate = add(cut, "use", { href: "#word" + index });
+    const pieces = group(3, (part) =>
+      add(parent, "rect", {
+        x: width / 2 - 5,
+        y: -12 + part * 10,
+        width: [21, 9, 15][part],
+        height: 6,
+        fill: blue,
+        opacity: hot ? 1 : 0,
+      }),
+    );
+    return { tile, text, slice, duplicate, pieces, hot };
+  });
+  const network = (
+    narrow
+      ? mobileWeb
+      : [
+          ["M318 195Q335 149 377 127", "M474 117L579 148", "M665 175L709 247"],
+          ["M1106 194L1070 129", "M970 116L778 176 757 173", "M665 175L709 247"],
+          ["M673 776L541 800", "M406 810L300 775"],
+          ["M301 848L406 810", "M486 830Q510 874 580 892"],
+          ["M797 1000V964Q797 957 804 957H901Q910 957 910 950V941", "M864 919Q774 927 701 901"],
+        ]
+  ).map((paths) => paths.map((path) => add("signals", "path", { d: path, pathLength: 1 })));
+  add(svg, "g", { id: "lights" });
+  const paths = (
+    narrow
+      ? [
+          "M557 577Q455 343 322 437 T0 366",
+          "M557 577 C396 663 169 441 77 633",
+          "M557 577Q648 736 543 1138",
+          "M557 577 C132 547 42 823 275 961 S285 1139 153 1464",
+          "M557 577 Q690 967 482 1236 T615 1739",
+        ]
+      : [
+          "M848 651 C732 401 685 428 548 450 S240 501 -5 352",
+          "M848 651 Q744 365 920 251 Q1042 153 1171 257",
+          "M848 651 Q758 683 663 704 T515 687",
+          "M848 651 C706 793 355 796 209 1006",
+          "M848 651 Q782 788 798 1005",
+        ]
+  ).map((path) =>
+    add("lights", "path", {
+      d: path,
+      fill: "none",
+      pathLength: 1,
+      stroke: blue,
+      "stroke-width": 2.3,
+      "stroke-linecap": "round",
+    }),
+  );
+  const trail = byId("guide"),
+    distance = trail.getTotalLength();
+  const hits = narrow
+    ? [
+        ["Echo", "M10 163H422V322H516L562 458H10Z"],
+        ["Differ", "M26 620H443V845H26Z"],
+        ["Nommi", "M22 1077H384V1026H658V1220H366V1180H22Z"],
+        ["Restie", "M17 1328H284V1362H646V1493H320V1600H17Z"],
+        ["Rooted", "M13 1710H679V1952H349V1824H13Z"],
+      ]
+    : [
+        ["Echo", "M0 176H565V348H695L774 484 697 530H0Z"],
+        ["Differ", "M770 139H1220V338H1254V507H899V384H770Z"],
+        ["Nommi", "M133 590H495V549H758V769H133Z"],
+        ["Restie", "M26 841H365V931H658V1084H345V1177H26Z"],
+        ["Rooted", "M585 1090H701V991H896V1038H1249V1217H585Z"],
+      ];
+  const associations = [
+    [0, 1, 3],
+    [2, 1, 3],
+    [4, 5],
+    [5, 6],
+    [7, 6],
+  ];
+  const states = hits.map(() => ({ energy: 0, start: -10 }));
+  let time = 0,
+    previous = 0,
+    hover = -1,
+    active = -1,
+    latest = -12,
+    progress = 0,
+    frame;
 
-    const moment = Math.max(0, Math.floor(time / 1250));
-    if (moment !== current.last && mapVisible && !motion.matches) {
-      current.last = moment;
-      const candidates = terms.flatMap((term, index) => {
-        const box = term.getBoundingClientRect();
-        const related = !linked.length || term.classList.contains("lit");
-        return related && box.bottom > 0 && box.top < innerHeight ? [index] : [];
-      });
-      if (!candidates.length) return;
-      const index = candidates[moment % candidates.length];
-      signal(index);
-      const text = terms[index].querySelector("text");
-      const tile = terms[index].querySelector("rect");
-      const swap = (value) => {
-        text.textContent = value;
-        tile.setAttribute("width", 14 + 12 * value.length);
-        tile.setAttribute("x", -7 - 6 * value.length);
-      };
-      swap(concepts[index][4]);
-      restore = setTimeout(() => {
-        signal(index);
-        swap(concepts[index][0]);
-      }, 690);
+  const walk = narrow
+    ? [
+        [0.15, 0],
+        [0.38, 1],
+        [0.54, 2],
+        [0.7, 3],
+        [0.879, 4],
+      ]
+    : [
+        [0.18, 0],
+        [0.31, 1],
+        [0.53, 2],
+        [0.736, 3],
+        [0.86, 4],
+      ];
+  const titleLayer = add(svg, "g", {
+    class: "names",
+    "aria-hidden": "true",
+    "pointer-events": "none",
+  });
+  const titles = Array.from(svg.querySelectorAll("#names text"), (text, index) => {
+    const bounds = text.getBBox();
+    const clip = add(svg.querySelector("defs"), "clipPath", { id: "letters" + index });
+    const bands = group(3, () => add(clip, "rect", { x: 0, width: 1254 }));
+    const slices = group(2, (slot) => {
+      const key = "fragment" + index + "-" + slot;
+      const fragment = add(svg.querySelector("defs"), "clipPath", { id: key });
+      const band = add(fragment, "rect", { x: 0, width: 1254 });
+      const copy = text.cloneNode(true);
+      copy.setAttribute("clip-path", "url(#" + key + ")");
+      copy.style.fill = slot ? "#0a0b16" : blue;
+      titleLayer.append(copy);
+      return { band, copy };
+    });
+    return { text, index, bounds, bands, slices };
+  });
+  let titleIndex = -1,
+    titleStarted = -20,
+    autoTitle = false;
+  function chooseTitle(index, temporary = false) {
+    if (index === titleIndex) return;
+    if (titleIndex >= 0) {
+      const { text, slices } = titles[titleIndex];
+      text.style.fill = "";
+      text.removeAttribute("clip-path");
+      slices.forEach(({ band }) => band.setAttribute("height", 0));
     }
+    titleIndex = index;
+    titleStarted = time;
+    autoTitle = temporary;
+    if (index >= 0) titleMotion();
   }
-  function loop(now) {
-    if (now - previous > 32) {
-      track();
-      activateStop();
-      const elapsed = now - start;
-      if (!playing) {
-        intro(elapsed);
-        playing = elapsed >= 1620;
+  function titleMotion() {
+    if (titleIndex < 0) return;
+    const age = time - titleStarted;
+    if (autoTitle && age > 1.14) {
+      chooseTitle(-1);
+      return;
+    }
+    const { index, text, bounds, bands, slices } = titles[titleIndex];
+    const beat = reducedMotion ? 6 : Math.floor(age * 16);
+    if (beat >= 6) {
+      text.style.fill = blue;
+      text.removeAttribute("clip-path");
+      slices.forEach(({ band }) => band.setAttribute("height", 0));
+      return;
+    }
+    const [upper, lower, shift] = [
+      [0.22, 0.56, 10],
+      [0.33, 0.67, -14],
+      [0.15, 0.52, 9],
+      [0.38, 0.72, -7],
+      [0.27, 0.6, 5],
+      [0.21, 0.51, -3],
+    ][beat];
+    const top = Number(text.getAttribute("y")) - bounds.height * 0.64;
+    const unit = bounds.height * 0.68;
+    const edges = [top + unit * upper, top + unit * lower];
+    const widths = [unit * 0.18, unit * 0.115];
+    text.style.fill = beat < 2 ? "#0b0b11" : blue;
+    text.setAttribute("clip-path", "url(#letters" + index + ")");
+    bands.forEach((band, slot) => {
+      const start = slot ? edges[slot - 1] + widths[slot - 1] : 0;
+      band.setAttribute("y", start);
+      band.setAttribute("height", (slot === 2 ? 2020 : edges[slot]) - start);
+    });
+    slices.forEach(({ band, copy }, slot) => {
+      band.setAttribute("y", edges[slot]);
+      band.setAttribute("height", widths[slot]);
+      copy.setAttribute("transform", "translate(" + (slot ? -0.74 * shift : shift) + " 0)");
+    });
+  }
+  function pointTitle(index, event) {
+    if (index < 0 || event.pointerType === "touch") return;
+    const { bounds } = titles[index];
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      svg.getScreenCTM().inverse(),
+    );
+    const inside =
+      point.x >= bounds.x &&
+      point.x <= bounds.x + bounds.width &&
+      point.y >= bounds.y + bounds.height * 0.16 &&
+      point.y <= bounds.y + bounds.height * 0.94;
+    chooseTitle(inside ? index : -1);
+  }
+  function light(index) {
+    if (reducedMotion) return;
+    active = index;
+    latest = time;
+    if (index >= 0) states[index].start = time;
+  }
+  function enter(index) {
+    hover = index;
+    light(index);
+  }
+  function leave(index) {
+    if (hover === index) hover = -1;
+    if (titleIndex === index) chooseTitle(-1);
+  }
+  function target(name, path, index) {
+    const target =
+      index < 0
+        ? "targets"
+        : add("targets", "a", {
+            href: destinations[index],
+            "aria-label": name,
+            ...externalAttrs(index),
+          });
+    const area = add(target, "path", {
+      d: path,
+      class: "area",
+      ...(index < 0 ? { tabindex: 0, role: "button", "aria-label": "Animate " + name } : {}),
+    });
+    const focusTarget = index < 0 ? area : target;
+    area.onpointerenter = (event) => {
+      if (event.pointerType !== "touch") {
+        enter(index);
+        pointTitle(index, event);
       }
-      if ((mapVisible || levels.some(Boolean) || activeProject >= 0) && playing)
-        current(elapsed - 1530);
-      previous = now;
-    }
-    if (
-      progress !== goal ||
-      pace > 0.01 ||
-      !playing ||
-      mapVisible ||
-      levels.some(Boolean) ||
-      activeProject >= 0
-    )
-      frame = requestAnimationFrame(loop);
-    else frame = 0;
+    };
+    area.onpointermove = (event) => pointTitle(index, event);
+    area.onpointerleave = () => leave(index);
+    focusTarget.onfocus = () => {
+      enter(index);
+      if (index >= 0 && focusTarget.matches(":focus-visible")) chooseTitle(index);
+    };
+    focusTarget.onblur = () => leave(index);
+    area.onclick = (event) => {
+      enter(index);
+      if (index >= 0) {
+        chooseTitle(-1);
+        chooseTitle(index, true);
+      }
+      if (event.pointerType === "touch" || matchMedia("(hover:none)").matches) hover = -1;
+    };
+    if (index < 0)
+      area.onkeydown = (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          enter(index);
+        }
+      };
   }
-  function update() {
-    locate();
-    if (!motion.matches && !frame) frame = requestAnimationFrame(loop);
+  hits.forEach(([name, path], index) => target(name, path, index));
+  target(
+    "outward rays",
+    narrow ? "M441 532H678V742H441Z" : "M768 550L1225 522V807L941 768 835 735 752 780Z",
+    -2,
+  );
+
+  svg.append(byId("captions"));
+  let mapTop, mapHeight, tailDistance;
+  function layout() {
+    sizeCover();
+    const area = svg.getBoundingClientRect();
+    const width = cover.clientWidth;
+    const scale = width / (narrow ? 390 : 1440);
+    const unit = area.width / (narrow ? 680 : 1254);
+    const offset = -cover.viewBox.baseVal.y;
+    const top = narrow ? 784 : Math.max(728, 768 - (45 * unit) / scale);
+    const overlap = cover.getBoundingClientRect().height - scale * (top + offset);
+    byId("projects").style.marginTop = -overlap + "px";
+    mapTop = svg.getBoundingClientRect().top + scrollY;
+    mapHeight = area.height;
+    const guideStart = trail.getPointAtLength(0);
+    const end = area.left + guideStart.x * unit;
+    const start = narrow ? width * 0.835 : Math.min(width * 0.94, end + width * 0.12);
+    const from = narrow ? 749 : 689;
+    const joinY = scale * (from + offset);
+    const span = mapTop - joinY + guideStart.y * unit;
+    const x = start / scale;
+    set(byId("trace"), {
+      d: narrow
+        ? "M235 720C274 720 303 726 " + x + " " + from
+        : "M353 498 C478 636 630 425 1014 403 C1264 389 " + (x + 43) + " 580 " + x + " " + from,
+    });
+    set(byId("join"), {
+      d:
+        "M" +
+        start +
+        " 0 C" +
+        (start + span * (narrow ? 0.35 : -0.158)) +
+        " " +
+        span * 0.4 +
+        " " +
+        (end + span * 0.15) +
+        " " +
+        span * 0.55 +
+        " " +
+        end +
+        " " +
+        span,
+      "stroke-width": Math.max(1.25, scale * 1.6),
+    });
+    const last = trail.getPointAtLength(distance);
+    const foot = root.parentElement.querySelector("footer h2").getBoundingClientRect();
+    const left = foot.left - Math.min(42, width * (narrow ? 0.043 : 0.035));
+    const base = foot.top + scrollY - joinY + foot.height * 0.52;
+    const lastX = area.left + last.x * unit;
+    const lastY = mapTop - joinY + last.y * unit;
+    const fall = base - lastY;
+    set(byId("bridge"), { width, height: base + 22, style: "top:" + joinY + "px" });
+    const turnY = lastY + Math.min(fall * 0.52, 114 * unit);
+    const exitPath = narrow
+      ? "M" +
+        lastX +
+        " " +
+        lastY +
+        " C" +
+        [lastX + 3, lastY + fall * 0.52, left + width * 0.09, base - fall * 0.81, left, base]
+      : "M" +
+        lastX +
+        " " +
+        lastY +
+        " C" +
+        [
+          lastX + 6 * unit,
+          lastY + 24 * unit,
+          lastX + 14 * unit,
+          turnY - 40 * unit,
+          lastX - 44 * unit,
+          turnY,
+        ] +
+        " S" +
+        [left + width * 0.12, base - fall * 0.46, left, base];
+    set(byId("exit"), { d: exitPath, "stroke-width": Math.max(1.25, unit * 2.25) });
+    tailDistance = byId("exit").getTotalLength();
+  }
+  layout();
+  window.addEventListener("resize", layout);
+  function route() {
+    const prior = progress;
+    const remaining = root.parentElement.offsetHeight - innerHeight;
+    const start = Math.max(0, mapTop - innerHeight * 0.52);
+    const goal = clamp((scrollY - start) / Math.max(1, remaining - start));
+    progress += (goal - progress) * 0.16;
+    if (Math.abs(goal - progress) < 0.00005) progress = goal;
+    if (hover === -1) {
+      for (const [stop, index] of walk) {
+        if ((prior < stop && progress >= stop) || (prior > stop && progress <= stop)) light(index);
+      }
+      if (time - latest > 1.45) active = -1;
+    }
+    const edgeProgress = narrow ? 0.91 : 0.84;
+    const position = trail.getPointAtLength(
+      distance * (0.025 + 0.975 * clamp(progress / edgeProgress)),
+    );
+    const exit = byId("exit").getPointAtLength(
+      tailDistance * clamp((progress - edgeProgress) / (1 - edgeProgress)),
+    );
+    byId("star").style.display = progress > edgeProgress ? "none" : "";
+    set(byId("lastStar"), {
+      transform: "translate(" + exit.x + " " + exit.y + ") scale(" + (narrow ? 0.29 : 0.52) + ")",
+      opacity: progress > edgeProgress ? 1 : 0,
+    });
+    byId("lastStar").firstElementChild.setAttribute(
+      "fill",
+      progress > (narrow ? 0.954 : 0.92) ? "white" : blue,
+    );
+    const scale =
+      (narrow ? 0.73 : 0.8) *
+      (0.95 + 0.26 * Math.sin(Math.PI * clamp((time - latest) / 0.68))) *
+      out((time - 0.75) / 0.55);
+    byId("star").setAttribute(
+      "transform",
+      "translate(" + position.x + " " + position.y + ") scale(" + scale + ")",
+    );
+  }
+  function beam(node, amount, span, visible = 1) {
+    const leading = clamp(amount) * (1 + span);
+    node.style.strokeDasharray = span + " 2";
+    node.style.strokeDashoffset = span - leading;
+    node.style.opacity = amount <= 0 || amount >= 1 ? 0 : visible;
+  }
+  function emit() {
+    const elapsed = time - latest;
+    const hit = active !== -1 && elapsed < 1.2;
+    const fire = time < 2 ? time : hit ? elapsed : (time - 2) % 6.4;
+    const force = time < 2 || active === -2 ? 1 : hit ? 0.67 : 0.21;
+    const expand = out((time - 0.025) / 0.77);
+    streams.forEach((stream, index) => propagate(stream, index, fire, force));
+    curls.forEach((node, index) => {
+      const theta =
+        (turn * index) / curls.length +
+        0.22 * Math.sin(index * 1.7) +
+        0.085 * Math.sin(time * 0.71 + index);
+      const radius =
+        (52 + (index % 4) * 30) *
+        expand *
+        (0.87 +
+          0.15 * Math.sin(time * 1.2 + index) +
+          force * 0.58 * Math.sin(Math.PI * clamp(fire / 0.9)));
+      const x = Math.cos(theta) * radius,
+        y = Math.sin(theta) * radius;
+      node.setAttribute(
+        "d",
+        "M848 651C" +
+          [
+            848 + x - y * 0.54,
+            651 + y + x * 0.54,
+            848 + x + y * 0.8,
+            651 + y - x * 0.8,
+            848,
+            651,
+          ].join(" "),
+      );
+    });
+  }
+  function projectMotion() {
+    const elapsed = time - latest;
+    states.forEach((state, index) => {
+      const age = time - state.start;
+      const engaged = index === active && age > 0.18;
+      state.energy += ((engaged ? 1 : 0) - state.energy) * (engaged ? 0.18 : 0.105);
+      if (state.energy < 0.0002) state.energy = 0;
+      const reveal = clamp((time - 0.14 - [0.04, 0, 0.15, 0.3, 0.34][index]) / 0.92);
+      byId(["echo", "differ", "nommi", "restie", "tree"][index]).style.opacity = out(reveal);
+      beam(paths[index], age / 0.85, 0.125, 0.84);
+      network[index].forEach((line, slot) => beam(line, (age - 0.36 - slot * 0.22) / 0.73, 0.33));
+    });
+    const [wave, spin, dish, flower, tree] = states;
+    let first, last;
+    echo.forEach((node, index) => {
+      const depth = index / 15;
+      const phase = (time - wave.start) * 4.55 + depth * 2.3;
+      const amp = wave.energy;
+      const low = depth * 67 + amp * 39 * Math.sin(phase);
+      const high = depth * 114 + amp * 43 * Math.sin(phase - 2.4);
+      const left = 325 + depth * 144 + amp * 21 * Math.sin(phase + 0.3);
+      const d =
+        "M-14 " +
+        (left + 33 - depth * 12) +
+        " C" +
+        [116, left - 87, 144, 468 + low, 356, 468 + low] +
+        " C" +
+        [438, 468 + low, 510, 376 + high, 609, 376 + high] +
+        " C" +
+        [735, 376 + high, 768, 494 + depth * 30, 848, 651];
+      node.setAttribute("d", d);
+      node.setAttribute("pathLength", 1);
+      node.style.strokeDasharray = out((time - 0.1 - index * 0.018) / 1.08) + " 1";
+      node.style.strokeDashoffset = out((time - 0.1 - index * 0.018) / 1.08) - 1;
+      if (index === 0) first = left;
+      last = left;
+    });
+    crest.setAttribute(
+      "d",
+      "M-14 " +
+        (first + 33) +
+        " Q74 " +
+        (first - 49) +
+        " 213 433 Q71 " +
+        (last - 49) +
+        " -14 " +
+        (last + 21) +
+        "Z",
+    );
+    crest.style.opacity = smooth((time - 0.78) / 0.44);
+    const spinTime = (time - spin.start) * 3.1;
+    byId("discClip").setAttribute("cx", 1109 + spin.energy * 24 * Math.sin(spinTime));
+    byId("disc").setAttribute("cx", 1109 + spin.energy * 24 * Math.sin(spinTime));
+    rings.forEach((ring, index) => {
+      const depth = index / 13;
+      const split = Math.tanh((depth - 0.5) * 6) * spin.energy * (1 - Math.cos(spinTime)) * 0.5;
+      const x = 888 + depth * 167 + split * 32;
+      const y = 249 + depth * 6 - 9 * Math.sin(depth * 3.14) - split * 24;
+      const angle =
+        53 - 58 * depth + 14 * split + spin.energy * 11 * Math.sin(spinTime + depth * 3);
+      ring.setAttribute(
+        "transform",
+        "translate(" +
+          x +
+          " " +
+          y +
+          ") rotate(" +
+          angle +
+          ") scale(" +
+          (0.64 + 0.36 * out((time - 0.14 - index * 0.023) / 0.72)) +
+          ")",
+      );
+      ring.setAttribute(
+        "ry",
+        137 - 48 * depth + spin.energy * 12 * Math.sin(spinTime - index * 0.2),
+      );
+    });
+    const current = (time - dish.start) * 4;
+    bowl.forEach((ring, index) => {
+      const depth = index / 12;
+      const phase = current - depth * 4;
+      const lift = dish.energy * Math.sin(phase);
+      const opening = out((time - 0.27 - depth * 0.28) / 0.61);
+      ring.setAttribute("rx", (114 - 66 * depth) * (1 + 0.095 * lift) * opening);
+      ring.setAttribute("ry", (40 - 21 * depth) * (1 + lift * 0.22) * opening);
+      ring.setAttribute("cy", -6 + depth * 61 + 6 * lift);
+      ring.setAttribute("transform", "rotate(" + dish.energy * 5 * Math.cos(phase) + ")");
+    });
+    steam.forEach((column, slot) =>
+      column.forEach((square, index) => {
+        const step = (index / column.length + time * 0.075 + steamDrift + slot * 0.16) % 1;
+        square.setAttribute(
+          "x",
+          562 +
+            slot * 32 +
+            Math.round(1.42 * Math.sin(step * 6.9 + slot + current * dish.energy)) * 6,
+        );
+        square.setAttribute("y", 627 - slot * 5 - Math.floor(step * 11) * 6);
+        square.style.opacity =
+          Math.min(1, Math.sin(Math.PI * step) * 2) * smooth((time - 0.4) / 0.65);
+      }),
+    );
+    const blossom = (time - flower.start) * 3.1;
+    petals.forEach((petal, index) => {
+      const phase = blossom - index * 0.42;
+      const grow = flower.energy * Math.sin(phase);
+      const open = out((time - 0.43 - index * 0.013) / 0.79);
+      const angle = 22.5 * index + flower.energy * (12 * Math.sin(blossom) + 5 * Math.cos(phase));
+      petal.setAttribute(
+        "transform",
+        "rotate(" +
+          angle +
+          ") scale(" +
+          open * (1 + 0.08 * grow) +
+          " " +
+          open * (1 + 0.13 * grow) +
+          ")",
+      );
+      petal.setAttribute("rx", 45 + 9 * grow);
+    });
+    const blink = flower.energy * Math.pow(Math.max(0, Math.sin(blossom + 0.1)), 16);
+    byId("eyes").setAttribute(
+      "transform",
+      "translate(0 -9) scale(1 " + (1 - 0.94 * blink) + ") translate(0 9)",
+    );
+    const cycle = Math.max(0, time - tree.start - 0.14);
+    const path = branches[[2, 0, 3, 1][Math.floor(cycle / 1.06) % 4]];
+    traced.setAttribute("d", path);
+    const tick = clamp((cycle % 1.06) / 0.89);
+    traced.style.strokeDasharray = tick + " 2";
+    traced.style.opacity = tree.energy;
+    const location = traced.getPointAtLength(tick * traced.getTotalLength());
+    cursor.setAttribute("x", location.x - 7);
+    cursor.setAttribute("y", location.y - 7);
+    cursor.style.opacity = tree.energy;
+    tips.forEach((tip, index) =>
+      tip.setAttribute(
+        "transform",
+        "translate(0 " + (1 - out((time - 0.68 - index * 0.08) / 0.6)) * -32 + ")",
+      ),
+    );
+    const words = active >= 0 ? associations[active] : [1, 3, 5, 6, 7, 0, 2, 4];
+    const beat = active >= 0 ? (elapsed - 0.36) / 0.64 : (time - 1.75) / 1.92;
+    terms.forEach(({ tile, text, slice, duplicate, pieces, hot }, index) => {
+      const on = beat > 0 && words[Math.floor(beat) % words.length] === index;
+      const cut = on && beat % 1 < (active >= 0 ? 0.4 : 0.15);
+      const flip = Math.floor(time * 15) % 3;
+      tile.style.opacity = hot || cut ? 1 : 0;
+      text.style.fill = hot || cut ? "white" : "#090a0f";
+      duplicate.style.opacity = cut ? 1 : 0;
+      duplicate.setAttribute("x", [-12, 8, -5][flip]);
+      slice.setAttribute("y", [-9, 0, -3][flip]);
+      pieces.forEach((part, slot) => {
+        part.style.opacity = hot || cut ? 1 : 0;
+        part.setAttribute(
+          "transform",
+          "translate(" + (cut ? [8, 0, -10][(slot + flip) % 3] : 0) + " 0)",
+        );
+      });
+    });
+  }
+  let steamDrift = 0;
+  function paint() {
+    route();
+    emit();
+    projectMotion();
+    titleMotion();
+  }
+  function step(now) {
+    const delta = previous ? Math.min(0.075, (now - previous) / 1000) : 0;
+    previous = now;
+    if (
+      !document.hidden &&
+      scrollY + innerHeight > mapTop + mapHeight * 0.1 &&
+      scrollY < mapTop + mapHeight
+    ) {
+      time += delta;
+      steamDrift += states[2].energy * delta * 0.92;
+      paint();
+    }
+    if (!reducedMotion) frame = requestAnimationFrame(step);
   }
   function begin() {
     cancelAnimationFrame(frame);
-    frame = 0;
-    activeProject = -1;
-    levels.fill(0.05);
-    start = performance.now();
-    playing = motion.matches;
-    intro(playing ? 1800 : 0);
-    current(0);
-    update();
+    if (reducedMotion) {
+      time = 3;
+      paint();
+      byId("star").setAttribute("transform", "translate(155 794)");
+    } else {
+      time = 2.7;
+      paint();
+      time = 0;
+      frame = requestAnimationFrame(step);
+    }
   }
-  find("#return").onclick = (event) => {
-    event.preventDefault();
-    scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
-  };
-  window.addEventListener("scroll", update, { passive: true, signal: listeners.signal });
-  window.addEventListener("resize", update, { signal: listeners.signal });
-  motion.addEventListener("change", begin);
   begin();
   return () => {
+    window.removeEventListener("resize", layout);
+    clearTimeout(introTimer);
     cancelAnimationFrame(frame);
-    clearTimeout(release);
-    clearTimeout(restore);
-    listeners.abort();
-    motion.removeEventListener("change", begin);
+    root.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
   };
 }
