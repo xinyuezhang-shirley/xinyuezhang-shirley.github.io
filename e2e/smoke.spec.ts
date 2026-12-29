@@ -108,6 +108,23 @@ test.describe("site smoke", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
+  test("home navigation aligns and the map opens its project", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/");
+    const links = page.locator(".aftercurrent header nav a");
+    await expect(links).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready);
+    const rows = await links.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().top),
+    );
+    expect(Math.max(...rows) - Math.min(...rows)).toBeLessThan(1);
+    await expect(links.last()).toHaveCSS("font-family", /VT323/);
+    await expect(page.locator("#captions a text").nth(1)).toHaveCSS("font-family", /VT323/);
+    await expect(page.locator("#names text")).toHaveCount(5);
+    await page.getByRole("link", { name: "Echo", exact: true }).click();
+    await expect(page).toHaveURL(/\/work\/echo$/);
+  });
+
   test("open a project room and navigate back", async ({ page }) => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);

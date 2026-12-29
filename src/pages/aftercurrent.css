@@ -1,384 +1,312 @@
+@font-face {
+  font-family: "Cover VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/vt323/files/vt323-latin-400-normal.woff2") format("woff2");
+}
 .aftercurrent {
+  --cover-pixel: "Cover VT323", "VT323", monospace;
   position: relative;
+  isolation: isolate;
+  background: white;
+  color: #0a0b10;
   overflow: clip;
-  background: #fff;
-  color: #17181d;
+  font:
+    16px/normal Arial,
+    sans-serif;
   header {
     position: absolute;
+    z-index: 4;
     top: 0;
-    z-index: 1;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(18px, 3.2vh, 36px) 4.1%;
+    font:
+      clamp(14px, 1.12vw, 19px) Arial,
+      sans-serif;
+    letter-spacing: -0.02em;
+  }
+  nav {
+    display: flex;
+    align-items: baseline;
+    gap: 2.4vw;
+    font: 400 clamp(20px, 1.6vw, 26px)/1 var(--cover-pixel);
+    letter-spacing: 0;
+  }
+  nav a {
+    position: relative;
+    white-space: nowrap;
+  }
+  nav a[href="/resume"] {
+    padding-right: 0.83em;
+  }
+  .resume-arrow {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    font: normal 0.72em/1 monospace;
+  }
+
+  header a:hover {
+    color: #1238ea;
+  }
+  #intro {
+    position: relative;
+    height: calc(56vw + clamp(0px, 25svh - 14vw, 38px));
+    z-index: 2;
+    pointer-events: none;
+    display: flex;
+    align-items: end;
+    isolation: isolate;
+    background: linear-gradient(#e5eeff 42%, transparent 42%);
+  }
+  #intro:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask-image: linear-gradient(black 76%, transparent 99%);
+    opacity: 0.075;
+    mix-blend-mode: multiply;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='168' height='168' filter='url(%23grain)'/%3E%3C/svg%3E");
+  }
+  svg {
+    display: block;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+  }
+  #cover {
     width: 100%;
-    padding: 2vw 4%;
+    height: 100%;
+    overflow: hidden;
+    fill: #0a0c16;
+  }
+  #cover .type {
+    font-family: "Times New Roman", serif;
+    letter-spacing: -0.054em;
+  }
+  #cover .blue {
+    fill: #1937eb;
+    font-family: Menlo, monospace;
+  }
+  #cover .thread {
+    fill: none;
+    stroke: #1937eb;
+  }
+  #cover .mono {
+    font:
+      16px Menlo,
+      monospace;
+    letter-spacing: -0.04em;
+  }
+  #blocks {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .target {
+    pointer-events: all;
+    cursor: crosshair;
+    outline: none;
+  }
+  .target:focus-visible {
+    stroke: #2545ed;
+    stroke-dasharray: 2 6;
+  }
+  #projects {
+    position: relative;
+    width: min(100%, 1120px);
+    margin: auto;
+    z-index: 1;
+  }
+  #plate {
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  #plate {
+    font-size: 22px;
+  }
+  #plate text {
+    font-family: Menlo, monospace;
+    fill: #090a0f;
+    letter-spacing: -0.025em;
+  }
+  #plate #captions text {
+    font-family: var(--cover-pixel);
+    font-size: 29px;
+    letter-spacing: 0;
+  }
+  #plate #captions > a text {
+    text-transform: uppercase;
+  }
+  #plate #captions > text {
+    font-size: 32px;
+  }
+  #plate #captions tspan {
+    font-size: 0.72em;
+    font-family: monospace;
+  }
+  #plate .names text {
+    font-family: "Times New Roman", serif;
+    letter-spacing: -0.057em;
+  }
+  #captions a {
+    pointer-events: all;
+    cursor: pointer;
+  }
+  #captions a:hover text,
+  #captions a:focus-visible text {
+    fill: #1436eb;
+  }
+  #bridge {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    overflow: visible;
+  }
+
+  .wire {
+    fill: none;
+    stroke: #1534ef;
+    stroke-width: 1.28;
+  }
+  .web {
+    fill: none;
+    stroke: #1a2b5c;
+    stroke-width: 2.1;
+    stroke-dasharray: 0.2 7;
+    stroke-linecap: round;
+  }
+  .area {
+    cursor: pointer;
+    outline: none;
+    fill: transparent;
+  }
+  #targets a:focus-visible .area,
+  .area:focus-visible {
+    stroke: #1a34e9;
+    stroke-width: 1.5;
+    stroke-dasharray: 2 6;
+  }
+  #labels text {
+    font-size: 20px;
+  }
+  #labels .hot text {
+    fill: white;
+    font-size: 21px;
+  }
+  #labels .hot rect {
+    fill: #1030ed;
+  }
+  #star,
+  #lights,
+  #sparks,
+  #centerLine {
+    pointer-events: none;
+  }
+
+  footer {
+    position: relative;
+    margin-top: max(-196px, -16vw);
+    background: linear-gradient(
+      transparent 9%,
+      #f8fbff 26%,
+      #8eaffe 39%,
+      #1937eb 61%,
+      #101ea5 100%
+    );
+    color: white;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  footer svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  footer section {
+    margin: auto;
+    max-width: 1120px;
+    padding: clamp(222px, 24vw, 294px) 6% 54px;
+  }
+  footer h2 {
+    font:
+      italic clamp(40px, 4.2vw, 60px)/1 "Times New Roman",
+      serif;
+    letter-spacing: -0.06em;
+    margin: 0 0 36px;
+  }
+  footer div {
     display: flex;
     justify-content: space-between;
     font:
-      clamp(13px, 1.05vw, 19px) Arial,
-      sans-serif;
-  }
-  nav,
-  footer {
-    display: flex;
-    gap: 2.4vw;
+      clamp(14px, 1.22vw, 18px) Menlo,
+      monospace;
+    gap: 18px;
     flex-wrap: wrap;
   }
-  header a:hover,
   footer a:hover {
     text-decoration: underline;
+    text-underline-offset: 4px;
   }
-  footer {
-    display: none;
-  }
-  .cover-art {
-    svg {
-      display: block;
-      width: 100%;
-      font: 16px Arial;
-      fill: #17181d;
+  @media (max-width: 740px), (max-aspect-ratio: 4/5) {
+    #intro {
+      height: calc(204vw + clamp(0px, 38svh - 77.5vw, 36px));
     }
-    .type {
-      font-family: "Times New Roman", serif;
-      letter-spacing: -0.054em;
-    }
-    .blue {
-      fill: #213dec;
-    }
-    .thread {
-      fill: none;
-      stroke: #213dec;
-      stroke-width: 1;
-    }
-    .mono {
-      font:
-        15px Menlo,
-        monospace;
-      letter-spacing: -0.04em;
-    }
-    &:after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.078;
-      mix-blend-mode: multiply;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23noise)'/%3E%3C/svg%3E");
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      #arrival {
-        opacity: 0;
-      }
-    }
-    #carrier {
-      fill: none;
-      stroke: #213dec;
-      stroke-width: 2.8;
-      stroke-linecap: round;
-    }
-    .target {
-      cursor: crosshair;
-      outline: none;
-    }
-    .target:focus-visible {
-      stroke: #213dec;
-      stroke-dasharray: 3 7;
-    }
-    #dream {
-      fill: #bfcfed;
-    }
-    .word,
-    .form,
-    .chapter,
-    .branch,
-    #web,
-    .word text,
-    .word rect {
-      transition:
-        opacity 0.32s,
-        fill 0.25s;
-    }
-    #foot a:hover {
-      text-decoration: underline;
-    }
-    #foot a:focus-visible {
-      outline: 2px solid white;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      #transfer,
-      #eye,
-      #dream,
-      #outline,
-      #rootline,
-      #backdrop,
-      #traveler {
-        opacity: 0;
-      }
-    }
-
-    #blocks > g:nth-of-type(7),
-    #blocks > g:nth-of-type(8) {
-      display: none;
-    }
-    .atlas {
-      max-width: 1120px;
-      margin: auto;
-    }
-    .atlas svg {
-      overflow: visible;
-    }
-    #blocks,
-    .shard {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .cut {
-      transform: translateX(var(--dx));
-    }
-    .hit #blocks,
-    .hit .shard {
-      opacity: 1;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-    }
-    #web {
-      stroke: #70788a;
-      stroke-width: 0.85 !important;
-      opacity: 0.57;
-    }
-    .form {
-      stroke: #213dec;
-      stroke-width: 1.32 !important;
-    }
-
-    .form:hover {
-      stroke: #213dec;
-    }
-    .word text[fill="#213dec"],
-    .atlas textPath {
-      fill: #485269;
-    }
-    .atlas svg > .thread:not(.form):not(#web) {
-      stroke-width: 2 !important;
-    }
-    #foot #tides {
-      opacity: 0.23;
-    }
-    #traveler,
-    #tail {
-      pointer-events: none;
-    }
-    .target {
-      cursor: crosshair;
-    }
-    .atlas textPath {
-      transition: fill 0.3s;
-    }
-    #transfer {
-      pointer-events: none;
-    }
-    .mapTitle {
-      font:
-        500 27px Menlo,
-        monospace;
-      letter-spacing: -1.5px;
-    }
-    .chapter text:last-child {
-      font-family: Monaco, Menlo, monospace;
-      letter-spacing: -0.045em;
-    }
-    .chapter text {
-      paint-order: stroke;
-      stroke: white;
-      stroke-width: 7px;
-    }
-    .branch {
-      stroke-width: 2.7;
-      stroke-dasharray: 0.1 7;
-      stroke-linecap: round;
-    }
-    .atlas svg > .thread:not(.form):not(#web) {
-      stroke-width: 2.65 !important;
-    }
-    #outline {
-      stroke-width: 2.15 !important;
-    }
-    #dream tspan {
-      transform-origin: center;
-      transform-box: fill-box;
-    }
-    #bridge {
-      display: none;
-    }
-    #backdrop {
-      clip-path: inset(0 0 27% 0);
-    }
-    #eyes {
-      transform-origin: center;
-      transform-box: fill-box;
-    }
-    #choice {
-      stroke-linejoin: miter;
-    }
-    .atlas .target,
-    .term {
-      cursor: pointer;
-    }
-    .land,
-    .road {
-      transition: opacity 0.36s;
-    }
-    .road {
-      fill: none;
-      stroke: #536b9a;
-      opacity: 0.79;
-      stroke-width: 1.95;
-      stroke-dasharray: 0.2 6;
-      stroke-linecap: round;
-    }
-    .road.lit {
-      stroke: #213dec;
-      stroke-width: 2.45;
-      opacity: 1;
-    }
-    .term {
-      font:
-        19px Menlo,
-        monospace;
-      outline: none;
-    }
-    .term rect {
-      fill: white;
-    }
-    .term text {
-      fill: #374363;
-    }
-    .term:is(.anchor, .lit, :focus-visible) rect {
-      fill: #213dec;
-    }
-    .term:is(.anchor, .lit, :focus-visible) text {
-      fill: white;
-    }
-    .term:focus-visible > g:first-child rect {
-      stroke: #151a32;
-      stroke-width: 3;
-    }
-    .stamp {
-      fill: none;
-      stroke: #213dec;
-      stroke-dasharray: 2 4;
-      stroke-width: 2;
-    }
-    .splice {
-      opacity: 0;
-      pointer-events: none;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .term.signal .splice {
-        animation: atlas-slice 0.48s steps(1);
-      }
-      .term.signal > g:first-child rect {
-        animation: atlas-blue 0.48s steps(1);
-      }
-      .term.signal > g:first-child text {
-        animation: atlas-white 0.48s steps(1);
-      }
-    }
-    .atlas {
-      max-width: 1120px;
-      margin: auto;
-    }
-    .atlas svg {
-      overflow: visible;
-    }
-    .atlas a.target:focus-visible path {
-      stroke: #213dec;
-      stroke-dasharray: 4 6;
-    }
-    .atlas circle[r="16"] {
-      stroke: white;
-      stroke-width: 4;
-      paint-order: stroke;
-    }
-  }
-  @media (max-width: 900px) {
     header {
-      position: relative;
-      background: #e5eeff;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 20px 4% 8px;
+      padding: 22px 5% 0;
+      display: block;
+      font-size: clamp(14px, 3.8vw, 20px);
+    }
+    #plate #captions text {
+      font-size: 28px;
+    }
+    #plate #captions > text {
+      font-size: 31px;
     }
     nav {
-      gap: 10px 18px;
+      justify-content: space-between;
+      margin-top: 17px;
+      gap: 0;
+      font-size: clamp(14px, 4.52vw, 21px);
+      flex-wrap: wrap;
+      column-gap: 0.25em;
+      row-gap: 0.3em;
+    }
+    #cover .mono {
+      font-size: 12px;
+    }
+    #projects {
+      max-width: 580px;
     }
     footer {
-      display: flex;
-      background: #0d1b96;
-      color: white;
-      font: 14px monospace;
-      padding: 0 6% max(104px, calc(100svh - 190vw));
-      gap: 16px 24px;
+      margin-top: max(-133px, -24vw);
+    }
+    footer svg {
+      width: 164%;
+      left: -34%;
+    }
+    footer section {
+      padding: calc(78px + min(24vw, 133px)) 6% 70px;
+    }
+    footer h2 {
+      margin: 0 0 24px 16px;
     }
     footer a:first-child {
       width: 100%;
     }
-    #foot a {
-      display: none;
+    footer div {
+      gap: 20px 9px;
+      font-size: clamp(12px, 3.4vw, 16px);
     }
-    #foot .type {
-      font-size: 122px;
-      transform: translateY(88px);
-    }
-    .chapter text:last-child {
-      font-size: 21px;
-    }
-    .cover-art .mono {
-      font-size: 18px;
-    }
-    .chapter text:last-child {
-      transform: translateY(10px);
-    }
-  }
-}
-
-@keyframes interrupt {
-  0%,
-  54%,
-  83% {
-    opacity: 1;
-  }
-  35%,
-  72%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes atlas-slice {
-  0%,
-  60% {
-    opacity: 1;
-    transform: translateX(13px);
-  }
-  22%,
-  74% {
-    opacity: 1;
-    transform: translateX(-9px);
-  }
-  36%,
-  88% {
-    opacity: 0;
-  }
-}
-
-@keyframes atlas-blue {
-  0%,
-  80% {
-    fill: #213dec;
-  }
-}
-
-@keyframes atlas-white {
-  0%,
-  80% {
-    fill: white;
   }
 }

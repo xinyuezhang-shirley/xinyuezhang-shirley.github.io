@@ -12,7 +12,7 @@ const links = [
   ["Creative", "/creative"],
   ["Thoughts", "/thoughts"],
   ["About", "/about"],
-  ["Résumé ↗", "/resume"],
+  ["Résumé", "/resume"],
 ];
 
 export default function Home() {
@@ -21,10 +21,21 @@ export default function Home() {
   const navigate = useNavigate();
   useLayoutEffect(() => {
     const root = cover.current;
-    root.innerHTML = artwork;
-    const cleanup = animateCover(root);
+    const phone = window.matchMedia("(max-width:740px),(max-aspect-ratio:4/5)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let cleanup: (() => void) | undefined;
+    function renderArtwork() {
+      cleanup?.();
+      root.innerHTML = artwork;
+      cleanup = animateCover(root, phone.matches, reduced.matches);
+    }
+    renderArtwork();
+    phone.addEventListener("change", renderArtwork);
+    reduced.addEventListener("change", renderArtwork);
     return () => {
-      cleanup();
+      phone.removeEventListener("change", renderArtwork);
+      reduced.removeEventListener("change", renderArtwork);
+      cleanup?.();
       root.replaceChildren();
     };
   }, []);
@@ -34,10 +45,15 @@ export default function Home() {
         <Link to="/" aria-label="Shirley Zhang">
           Xinyue (Shirley) Zhang
         </Link>
-        <nav>
+        <nav aria-label="Main">
           {links.map(([label, url]) => (
             <Link key={url} to={url}>
               {label}
+              {url === "/resume" && (
+                <span aria-hidden="true" className="resume-arrow">
+                  ↗
+                </span>
+              )}
             </Link>
           ))}
           {ownerMode && <Link to="/insights">Insights</Link>}
@@ -56,7 +72,7 @@ export default function Home() {
             event.altKey
           )
             return;
-          const href = (event.target as Element).closest("a.target")?.getAttribute("href");
+          const href = (event.target as Element).closest("a")?.getAttribute("href");
           if (href?.startsWith("/")) {
             event.preventDefault();
             navigate(href);
@@ -64,18 +80,33 @@ export default function Home() {
         }}
       />
       <footer>
-        <a href={"mailto:" + contact.email}>{contact.email} ↗</a>
-        <a href={contact.linkedin}>LinkedIn ↗</a>
-        <a href={contact.github}>GitHub ↗</a>
-        <a
-          href="#top"
-          onClick={(event) => {
-            event.preventDefault();
-            window.scrollTo(0, 0);
-          }}
-        >
-          Top ↑
-        </a>
+        <svg aria-hidden="true" viewBox="0 0 1440 380" preserveAspectRatio="none">
+          <g stroke="white" fill="none" opacity=".41">
+            {Array.from({ length: 22 }, (_, index) => (
+              <path
+                key={index}
+                d={`M-30 ${134 + index * 13} C340 ${-145 + index * 20} 685 ${608 + index * 8} 1470 ${20 + index * 13}`}
+              />
+            ))}
+          </g>
+        </svg>
+        <section>
+          <h2>Get in touch</h2>
+          <div>
+            <a href={"mailto:" + contact.email}>{contact.email} ↗</a>
+            <a href={contact.linkedin}>LinkedIn ↗</a>
+            <a href={contact.github}>GitHub ↗</a>
+            <a
+              href="#top"
+              onClick={(event) => {
+                event.preventDefault();
+                window.scrollTo(0, 0);
+              }}
+            >
+              Top ↑
+            </a>
+          </div>
+        </section>
       </footer>
     </div>
   );
