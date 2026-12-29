@@ -170,8 +170,6 @@ export function animateCover(root, narrow, reducedMotion) {
     "https://restie.vercel.app",
     "/work/rooted",
   ];
-  const mobileTrail =
-    "M659 35 C629 139 482 112 530 249 S674 494 557 577 C421 681 8 480 14 741 C18 1054 600 852 646 1097 S334 1271 107 1359 C-148 1514 245 1640 400 1622 C702 1566 659 1767 667 1974";
   const mobileWeb = [
     ["M213 199L289 128", "M390 121L493 160", "M572 175L602 244"],
     ["M153 642L108 552", "M161 536L264 548", "M387 551L543 573"],
@@ -179,8 +177,8 @@ export function animateCover(root, narrow, reducedMotion) {
     ["M308 1274L215 1358", "M230 1248L130 1236"],
     ["M197 1574L274 1625", "M361 1644L411 1652", "M505 1666L584 1736"],
   ];
+  let skyPath = byId("skyEdge").getAttribute("d");
   if (narrow) {
-    set(svg, { viewBox: "0 0 680 1990" });
     const transform = (id, value) => set(byId(id), { transform: value });
     transform("print", "translate(-12 -38) scale(.685)");
     set(byId("joinPrint"), { height: 3020 });
@@ -189,9 +187,8 @@ export function animateCover(root, narrow, reducedMotion) {
     set(stops[1], { offset: ".075" });
     set(stops[2], { offset: ".913" });
     set(byId("starMask").lastElementChild, { x: 398, y: 1630 });
-    set(byId("skyEdge"), {
-      d: "M520 0H704L724 292L837 742L637 533H207V513H107V484H34V452H0V215H55V158H130V132H220V96H305V75H363V50H436V24H520Z",
-    });
+    skyPath =
+      "M520 0H704L724 292L837 742L637 533H207V513H107V484H34V452H0V215H55V158H130V132H220V96H305V75H363V50H436V24H520Z";
     for (const layer of Array.from(byId("print").children).slice(3))
       set(layer, { transform: "translate(0 1706)" });
     transform("echo", "translate(-20 134) scale(.68)");
@@ -203,10 +200,8 @@ export function animateCover(root, narrow, reducedMotion) {
     for (const id of ["fan", "strands", "centerLine", "sparks"])
       transform(id, "translate(557 577) scale(.71) translate(-848 -651)");
     byId("route").replaceChildren();
-    set(byId("guide"), { d: mobileTrail });
     add("route", "use", { href: "#guide", fill: "none", stroke: blue, "stroke-width": 2 });
     add("route", "path", {
-      d: "M557 577 C421 681 8 480 14 741 C18 1054 600 852 646 1097 C596 856 34 1049 30 741 C22 492 421 681 557 577",
       fill: "url(#sweep)",
     });
     byId("connections").replaceChildren();
@@ -267,6 +262,16 @@ export function animateCover(root, narrow, reducedMotion) {
     [684, 768, 785, 736, -5, "#2346ee"],
     [709, 702, 765, 673, 5, "#bad4ff"],
   ];
+  // How far the artwork continues past each side of its original canvas, in canvas
+  // units. Type grows only slightly (see extend); shapes reach out to the screen edges.
+  const canvas = narrow ? 680 : 1254;
+  let side = 0;
+  const rayReach = () => Math.max(1, narrow ? (173 + side / 0.71) / 406 : (406 + side) / 406);
+  const waveX = (x) => {
+    const extra = narrow ? side / 0.68 : side;
+    return 356 - ((356 - x) * (370 + extra)) / 370;
+  };
+  const waveBend = () => 356 - Math.sqrt((356 - waveX(144)) * 212);
   const streams = rays.map(([endX, endY, cutX, cutY, bend, fill], index) => {
     const path = add("fan", "path", { fill });
     const stroke = add("strands", "path", {
@@ -296,7 +301,17 @@ export function animateCover(root, narrow, reducedMotion) {
     return { path, stroke, pulse, endX, endY, cutX, cutY, bend, pixels };
   });
   function propagate(stream, index, fire, force) {
-    const { endX, endY, cutX, cutY, bend, path, stroke, pulse, pixels } = stream;
+    const { path, stroke, pulse, pixels } = stream;
+    let { endX, endY, cutX, cutY, bend } = stream;
+    if (endX > 1000) {
+      const wide = rayReach();
+      const tall = 1 + (wide - 1) * 0.3;
+      endX = 848 + (endX - 848) * wide;
+      cutX = 848 + (cutX - 848) * wide;
+      endY = 651 + (endY - 651) * tall;
+      cutY = 651 + (cutY - 651) * tall;
+      bend *= Math.sqrt(wide);
+    }
     const delay = (index % 5) * 0.036;
     const reach = out((time - delay) / 1.04);
     const front = clamp((fire - delay) / 1.25);
@@ -505,8 +520,8 @@ export function animateCover(root, narrow, reducedMotion) {
       "stroke-linecap": "round",
     }),
   );
-  const trail = byId("guide"),
-    distance = trail.getTotalLength();
+  const trail = byId("guide");
+  let distance;
   const hits = narrow
     ? [
         ["Echo", "M10 163H422V322H516L562 458H10Z"],
@@ -553,6 +568,7 @@ export function animateCover(root, narrow, reducedMotion) {
         [0.736, 3],
         [0.86, 4],
       ];
+  const walkStops = walk.map(([stop]) => stop);
   const titleLayer = add(svg, "g", {
     class: "names",
     "aria-hidden": "true",
@@ -709,13 +725,109 @@ export function animateCover(root, narrow, reducedMotion) {
   );
 
   svg.append(byId("captions"));
+  function routePaths(s) {
+    if (narrow) {
+      const loop = `C421 681 ${8 - s} 480 ${14 - s} 741 C${18 - s} 1054 ${600 + s} 852 ${646 + s} 1097`;
+      return {
+        guide: `M${659 + s} 35 C${629 + s} 139 482 112 530 249 S674 494 557 577 ${loop} S334 1271 107 1359 C${-148 - 2.2 * s} ${1514 + 0.3 * s} 245 1640 400 1622 C${702 + s} 1566 ${659 + s} 1767 ${667 + s} 1974`,
+        fills: [
+          `M557 577 ${loop} C${596 + s} 856 ${34 - s} 1049 ${30 - s} 741 C${22 - s} 492 421 681 557 577`,
+        ],
+      };
+    }
+    // Where the left loop turns back; its two tangents stay in line at any width.
+    const turnX = 155 - 0.55 * s;
+    const outX = 331 - 0.2 * s;
+    const inY = 794 - ((turnX - 27 + s) * 59) / (outX - turnX);
+    return {
+      guide: `M${1218 + 0.3 * s} 28 C${1175 + 0.3 * s} 161 985 169 798 264 C745 290 712 296 722 328 Q738 385 848 651 C786 566 717 531 626 534 C${381 - 0.3 * s} 534 ${30 - s} 575 ${28 - s} 688 Q${27 - s} ${inY} ${turnX} 794 C${outX} 853 613 935 753 922 C940 906 ${1198 + s} 932 ${1247 + s} 1114`,
+      fills: [
+        `M${1218 + 0.3 * s} 28C${1175 + 0.3 * s} 161 980 168 798 264 C985 171 ${1188 + 0.3 * s} 161 ${1218 + 0.3 * s} 28Z`,
+        `M641 534 C${395 - 0.3 * s} 529 ${17 - s} 572 ${14 - s} 688Q${14 - s} ${inY + 4} ${turnX} 794Q${37 - s} ${inY} ${41 - s} 688C${51 - s} 582 ${395 - 0.3 * s} 533 641 536Z`,
+        `M${turnX} 794 C${outX} 857 610 937 753 922 C618 930 ${outX - 9} 849 ${turnX} 794 M753 922C940 906 ${1198 + s} 932 ${1247 + s} 1114C${1193 + s} 926 936 903 753 922`,
+      ],
+    };
+  }
+  const edgeProgress = narrow ? 0.91 : 0.84;
+  const along = (amount) => 0.025 + 0.975 * clamp(amount / edgeProgress);
+  set(trail, { d: routePaths(0).guide });
+  const walkPoints = walk.map(([stop]) =>
+    trail.getPointAtLength(trail.getTotalLength() * along(stop)),
+  );
+  function extend(width) {
+    // Past 1120px the projects grow at a quarter of the screen's pace, up to 20%.
+    const size = narrow
+      ? Math.min(width, 580)
+      : Math.min(width, 1120 + Math.max(0, width - 1120) * 0.25, 1344);
+    const unit = size / canvas;
+    side = Math.max(0, (width / unit - canvas) / 2);
+    set(svg, { viewBox: [-side, 0, canvas + 2 * side, narrow ? 1990 : 1254].join(" ") });
+
+    const print = narrow ? side / 0.685 : side;
+    // Widen the steps nearest the edge and leave the rest where they are.
+    const pull = (x, until) => (x < until ? x - print * (1 - x / until) : x);
+    const steps = (path, until) =>
+      path.replace(/([MH])(-?\d+)/g, (_, command, x) => command + pull(Number(x), until));
+    set(byId("skyEdge"), { d: steps(skyPath, 260) });
+    set(byId("floor"), { d: steps("M0 1006L1015 1254H0Z", 500) });
+    set(byId("print").lastElementChild, {
+      d: steps("M0 1006H7V1080H94V1119H276V1151H375V1208H489V1232H657V1254H0Z", 500),
+    });
+    byId("print")
+      .querySelectorAll("rect")
+      .forEach((rect) =>
+        set(rect, {
+          x: -print,
+          width:
+            (rect.closest("#print > g") === byId("print").firstElementChild ? 850 : 1100) + print,
+        }),
+      );
+    for (const [id, base, extra] of [
+      ["joinPrint", 0, print],
+      ["starMask", -80, side],
+    ]) {
+      const box = { x: base - extra, width: 1450 + 2 * extra };
+      set(byId(id), box);
+      set(byId(id).firstElementChild, box);
+    }
+
+    const { guide, fills } = routePaths(side);
+    set(trail, { d: guide });
+    distance = trail.getTotalLength();
+    fills.forEach((d, index) => set(byId("route").children[index + 1], { d }));
+    // The star now travels further, so find where it passes each project again.
+    if (side) {
+      let from = 0;
+      walkPoints.forEach((point, index) => {
+        let best = Infinity;
+        for (let slot = from; slot <= 300; slot++) {
+          const spot = trail.getPointAtLength((distance * slot) / 300);
+          const gap = Math.hypot(spot.x - point.x, spot.y - point.y);
+          if (gap < best) {
+            best = gap;
+            from = slot;
+          }
+        }
+        walk[index][0] = clamp((from / 300 - 0.025) / 0.975) * edgeProgress;
+      });
+    } else walk.forEach((stop, index) => (stop[0] = walkStops[index]));
+
+    if (!narrow)
+      set(paths[0], {
+        d: `M848 651 C732 401 685 428 548 450 S${waveX(240)} 501 ${waveX(-5)} 352`,
+      });
+    const margin = (width * (narrow ? 0.05 : 0.041)) / unit - side;
+    set(byId("captions").querySelector("text"), { x: Math.min(narrow ? 30 : 36, margin) });
+    return unit;
+  }
   let mapTop, mapHeight, tailDistance;
   function layout() {
     sizeCover();
-    const area = svg.getBoundingClientRect();
     const width = cover.clientWidth;
     const scale = width / (narrow ? 390 : 1440);
-    const unit = area.width / (narrow ? 680 : 1254);
+    const unit = extend(width);
+    const area = svg.getBoundingClientRect();
+    const originX = area.left + side * unit;
     const offset = -cover.viewBox.baseVal.y;
     const top = narrow ? 784 : Math.max(728, 768 - (45 * unit) / scale);
     const overlap = cover.getBoundingClientRect().height - scale * (top + offset);
@@ -723,7 +835,7 @@ export function animateCover(root, narrow, reducedMotion) {
     mapTop = svg.getBoundingClientRect().top + scrollY;
     mapHeight = area.height;
     const guideStart = trail.getPointAtLength(0);
-    const end = area.left + guideStart.x * unit;
+    const end = originX + guideStart.x * unit;
     const start = narrow ? width * 0.835 : Math.min(width * 0.94, end + width * 0.12);
     const from = narrow ? 749 : 689;
     const joinY = scale * (from + offset);
@@ -756,7 +868,7 @@ export function animateCover(root, narrow, reducedMotion) {
     const foot = root.parentElement.querySelector("footer h2").getBoundingClientRect();
     const left = foot.left - Math.min(42, width * (narrow ? 0.043 : 0.035));
     const base = foot.top + scrollY - joinY + foot.height * 0.52;
-    const lastX = area.left + last.x * unit;
+    const lastX = originX + last.x * unit;
     const lastY = mapTop - joinY + last.y * unit;
     const fall = base - lastY;
     set(byId("bridge"), { width, height: base + 22, style: "top:" + joinY + "px" });
@@ -787,7 +899,11 @@ export function animateCover(root, narrow, reducedMotion) {
     tailDistance = byId("exit").getTotalLength();
   }
   layout();
-  window.addEventListener("resize", layout);
+  function resize() {
+    layout();
+    if (reducedMotion) begin();
+  }
+  window.addEventListener("resize", resize);
   function route() {
     const prior = progress;
     const remaining = root.parentElement.offsetHeight - innerHeight;
@@ -801,10 +917,7 @@ export function animateCover(root, narrow, reducedMotion) {
       }
       if (time - latest > 1.45) active = -1;
     }
-    const edgeProgress = narrow ? 0.91 : 0.84;
-    const position = trail.getPointAtLength(
-      distance * (0.025 + 0.975 * clamp(progress / edgeProgress)),
-    );
+    const position = trail.getPointAtLength(distance * along(progress));
     const exit = byId("exit").getPointAtLength(
       tailDistance * clamp((progress - edgeProgress) / (1 - edgeProgress)),
     );
@@ -888,10 +1001,10 @@ export function animateCover(root, narrow, reducedMotion) {
       const high = depth * 114 + amp * 43 * Math.sin(phase - 2.4);
       const left = 325 + depth * 144 + amp * 21 * Math.sin(phase + 0.3);
       const d =
-        "M-14 " +
-        (left + 33 - depth * 12) +
+        "M" +
+        [waveX(-14), left + 33 - depth * 12] +
         " C" +
-        [116, left - 87, 144, 468 + low, 356, 468 + low] +
+        [waveX(116), left - 87, waveBend(), 468 + low, 356, 468 + low] +
         " C" +
         [438, 468 + low, 510, 376 + high, 609, 376 + high] +
         " C" +
@@ -905,14 +1018,12 @@ export function animateCover(root, narrow, reducedMotion) {
     });
     crest.setAttribute(
       "d",
-      "M-14 " +
-        (first + 33) +
-        " Q74 " +
-        (first - 49) +
-        " 213 433 Q71 " +
-        (last - 49) +
-        " -14 " +
-        (last + 21) +
+      "M" +
+        [waveX(-14), first + 33] +
+        " Q" +
+        [waveX(74), first - 49, waveX(213), 433] +
+        " Q" +
+        [waveX(71), last - 49, waveX(-14), last + 21] +
         "Z",
     );
     crest.style.opacity = smooth((time - 0.78) / 0.44);
@@ -1053,7 +1164,10 @@ export function animateCover(root, narrow, reducedMotion) {
     if (reducedMotion) {
       time = 3;
       paint();
-      byId("star").setAttribute("transform", "translate(155 794)");
+      byId("star").setAttribute(
+        "transform",
+        "translate(" + (narrow ? 155 : 155 - 0.55 * side) + " 794)",
+      );
     } else {
       time = 2.7;
       paint();
@@ -1063,7 +1177,7 @@ export function animateCover(root, narrow, reducedMotion) {
   }
   begin();
   return () => {
-    window.removeEventListener("resize", layout);
+    window.removeEventListener("resize", resize);
     clearTimeout(introTimer);
     cancelAnimationFrame(frame);
     root.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());

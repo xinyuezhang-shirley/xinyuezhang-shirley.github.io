@@ -30,9 +30,24 @@ function wantsWebSearch(message: string): boolean {
 function ownerMemoryIntent(message: string): PlannedTool | null {
   const m = message.trim();
   if (/^(remember that|remember:|save this|keep this as a preference)\b/i.test(m)) {
-    const content = m.replace(/^(remember that|remember:|save this for later|save this|keep this as a preference)\s*/i, "").trim() || m;
-    const preference = /^keep this as a preference\b/i.test(m) || /\b(i prefer|my preference|i like|i dislike)\b/i.test(content);
-    return { name: "save_memory", args: { content, category: preference ? "preference" : "recorded", memoryType: preference ? "preference" : "recorded" } };
+    const content =
+      m
+        .replace(
+          /^(remember that|remember:|save this for later|save this|keep this as a preference)\s*/i,
+          "",
+        )
+        .trim() || m;
+    const preference =
+      /^keep this as a preference\b/i.test(m) ||
+      /\b(i prefer|my preference|i like|i dislike)\b/i.test(content);
+    return {
+      name: "save_memory",
+      args: {
+        content,
+        category: preference ? "preference" : "recorded",
+        memoryType: preference ? "preference" : "recorded",
+      },
+    };
   }
   if (/\b(what do you remember|show me (the )?memories|list memories)\b/i.test(m)) {
     const q = m.replace(/.*(?:about|related to)\s+/i, "").trim() || m;
@@ -67,19 +82,29 @@ function ownerContentIntent(message: string): PlannedTool | null {
     : [];
   const clean = m.replace(/\n\n\[uploads:[^\]]+\]/i, "").trim();
 
-  if (/\b(what (did|have) i (change|publish|update)|show (me )?(content )?changes|activity (log|history)|what changed)\b/i.test(clean)) {
+  if (
+    /\b(what (did|have) i (change|publish|update)|show (me )?(content )?changes|activity (log|history)|what changed)\b/i.test(
+      clean,
+    )
+  ) {
     return { name: "list_content_changes", args: { limit: 20 } };
   }
   if (/\b(list drafts|show drafts|open drafts|studio drafts)\b/i.test(clean)) {
     return { name: "list_content_drafts", args: { limit: 20 } };
   }
-  if (/\b(add (this |these )?(painting|artwork|piece)|new artwork|create artwork|add these images)\b/i.test(clean)) {
+  if (
+    /\b(add (this |these )?(painting|artwork|piece)|new artwork|create artwork|add these images)\b/i.test(
+      clean,
+    )
+  ) {
     const titleMatch =
       clean.match(/called\s+[“"']([^”"']+)[”"']/i) ||
       clean.match(/titled\s+[“"']([^”"']+)[”"']/i) ||
       clean.match(/“([^”]+)”/);
     const title = titleMatch?.[1]?.trim() || (uploadObjectIds.length ? "Untitled" : "Untitled");
-    const mediumMatch = clean.match(/\b(acrylic|oil|watercolor|digital|ink|mixed media)[^\n.]{0,40}/i);
+    const mediumMatch = clean.match(
+      /\b(acrylic|oil|watercolor|digital|ink|mixed media)[^\n.]{0,40}/i,
+    );
     return {
       name: "create_artwork_draft",
       args: {
@@ -90,9 +115,14 @@ function ownerContentIntent(message: string): PlannedTool | null {
       },
     };
   }
-  if (/\b(photo collection|photography collection|new collection|add these (photos|photographs))\b/i.test(clean)) {
+  if (
+    /\b(photo collection|photography collection|new collection|add these (photos|photographs))\b/i.test(
+      clean,
+    )
+  ) {
     const titleMatch =
-      clean.match(/called\s+[“"']([^”"']+)[”"']/i) || clean.match(/collection\s+[“"']([^”"']+)[”"']/i);
+      clean.match(/called\s+[“"']([^”"']+)[”"']/i) ||
+      clean.match(/collection\s+[“"']([^”"']+)[”"']/i);
     return {
       name: "create_photo_collection_draft",
       args: {
@@ -129,7 +159,7 @@ function ownerContentIntent(message: string): PlannedTool | null {
 
   // Thoughts — capture commands take priority over chit-chat about the content
   const thoughtCmd = clean.match(
-    /^(?:add|save|capture|note)\s+(?:a\s+|this\s+)?(?:passing\s+|private\s+|public\s+|permanent\s+)?thought\b(?:\s+and\s+make\s+it\s+(passing|private|public|permanent))?\s*[:\-]?\s*(.+)$/is,
+    /^(?:add|save|capture|note)\s+(?:a\s+|this\s+)?(?:passing\s+|private\s+|public\s+|permanent\s+)?thought\b(?:\s+and\s+make\s+it\s+(passing|private|public|permanent))?\s*[:-]?\s*(.+)$/is,
   );
   const thoughtLoose =
     /\b(add|save|capture)\s+(a\s+)?(passing\s+|private\s+|public\s+)?thought\b/i.test(clean) ||
@@ -139,10 +169,10 @@ function ownerContentIntent(message: string): PlannedTool | null {
     let text = (thoughtCmd?.[2] || clean).trim();
     text = text
       .replace(
-        /^(?:add|save|capture|note)\s+(?:a\s+|this\s+)?(?:passing\s+|private\s+|public\s+|permanent\s+)?thought\b(?:\s+and\s+make\s+it\s+(?:passing|private|public|permanent))?\s*[:\-]?\s*/i,
+        /^(?:add|save|capture|note)\s+(?:a\s+|this\s+)?(?:passing\s+|private\s+|public\s+|permanent\s+)?thought\b(?:\s+and\s+make\s+it\s+(?:passing|private|public|permanent))?\s*[:-]?\s*/i,
         "",
       )
-      .replace(/^(?:and\s+)?make\s+it\s+(?:passing|private|public|permanent)\s*[:\-]?\s*/i, "")
+      .replace(/^(?:and\s+)?make\s+it\s+(?:passing|private|public|permanent)\s*[:-]?\s*/i, "")
       .replace(/\s*(?:and\s+)?make\s+it\s+(?:passing|private|public|permanent)\.?$/i, "")
       .trim();
 
@@ -171,13 +201,16 @@ function ownerContentIntent(message: string): PlannedTool | null {
   if (/\b(make (the |this |my )?(latest )?thought passing|make it passing)\b/i.test(clean)) {
     return { name: "search_thoughts", args: { visibility: "private", limit: 5 } };
   }
-  if (/\b(turn (these |those |my )?thoughts? into (a )?(writing )?draft|thoughts? to writing)\b/i.test(clean)) {
+  if (
+    /\b(turn (these |those |my )?thoughts? into (a )?(writing )?draft|thoughts? to writing)\b/i.test(
+      clean,
+    )
+  ) {
     return { name: "search_thoughts", args: { query: clean.slice(0, 200), limit: 10 } };
   }
   if (/\b(new writing|create (a )?writing draft|start (an )?essay)\b/i.test(clean)) {
     const titleMatch =
-      clean.match(/called\s+[“"']([^”"']+)[”"']/i) ||
-      clean.match(/titled\s+[“"']([^”"']+)[”"']/i);
+      clean.match(/called\s+[“"']([^”"']+)[”"']/i) || clean.match(/titled\s+[“"']([^”"']+)[”"']/i);
     return {
       name: "create_writing_draft",
       args: { title: titleMatch?.[1] || "Untitled" },
@@ -201,10 +234,7 @@ function ownerContentIntent(message: string): PlannedTool | null {
   return null;
 }
 
-export function planTools(args: {
-  message: string;
-  role: OwnerRole;
-}): PlannedTool[] {
+export function planTools(args: { message: string; role: OwnerRole }): PlannedTool[] {
   const plans: PlannedTool[] = [];
   if (args.role === "owner") {
     const content = ownerContentIntent(args.message);
@@ -215,9 +245,7 @@ export function planTools(args: {
 
   // Don't pile search tools onto explicit capture/mutation commands.
   const mutation = plans.some((p) =>
-    /^(create_|set_|publish_|archive_|delete_|resurface_|update_|link_|thoughts_to_)/.test(
-      p.name,
-    ),
+    /^(create_|set_|publish_|archive_|delete_|resurface_|update_|link_|thoughts_to_)/.test(p.name),
   );
   if (!mutation) {
     if (wantsWebSearch(args.message)) {
@@ -248,7 +276,11 @@ export async function runToolPlan(args: {
   publicMedia?: R2Bucket;
   connectorsEnabled?: string;
   connectorFilesystemAllowlistPaths?: string;
-}): Promise<{ results: ToolResult[]; promptBlock: string; citations: Array<{ title: string; url: string }> }> {
+}): Promise<{
+  results: ToolResult[];
+  promptBlock: string;
+  citations: Array<{ title: string; url: string }>;
+}> {
   const results: ToolResult[] = [];
   const citations: Array<{ title: string; url: string }> = [];
   const blocks: string[] = [];
@@ -289,7 +321,9 @@ export async function runToolPlan(args: {
   return {
     results,
     promptBlock: blocks.length
-      ? `# Tool results\n\n${blocks.join("\n\n")}\n\nAvailable tools for this role: ${getToolCatalogForRole(args.role)
+      ? `# Tool results\n\n${blocks.join("\n\n")}\n\nAvailable tools for this role: ${getToolCatalogForRole(
+          args.role,
+        )
           .map((t) => t.name)
           .join(", ")}`
       : "",

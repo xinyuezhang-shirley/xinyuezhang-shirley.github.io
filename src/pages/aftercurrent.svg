@@ -170,7 +170,7 @@
  <linearGradient id="sweep"><stop stop-color="#0321cb"/><stop offset=".75" stop-color="#0725ee"/><stop offset="1" stop-color="#4169f3"/></linearGradient>
  <path id="floor" d="M0 1006L1015 1254H0Z"/>
  <clipPath id="floorEdge"><use href="#floor"/></clipPath>
- <path id="guide" d="M1218 28 C1175 161 985 169 798 264 C745 290 712 296 722 328 Q738 385 848 651 C786 566 717 531 626 534 C381 534 30 575 28 688 Q27 750 155 794 C331 853 613 935 753 922 C940 906 1198 932 1247 1114"/>
+ <path id="guide"/>
  <path id="glyph" d="M-35 0Q-2 -2 0 -36Q2 -2 35 0Q2 2 0 36Q-2 2 -35 0"/>
  <clipPath id="orb"><circle id="discClip" cx="1109" cy="272" r="76"/></clipPath>
  <mask id="starMask" maskUnits="userSpaceOnUse" x="-80" y="-80" width="1450" height="2200"><rect x="-80" y="-80" width="1450" height="2200" fill="white"/><rect x="866" y="899" width="154" height="37" fill="black"/></mask>
@@ -189,7 +189,7 @@
  </g>
  <path fill="url(#blue)" d="M740 0H868L722 308 855 619 693 468 614 259Z"/>
  <path d="M627 107L768 438" stroke="white" stroke-width="1.5" opacity=".92"/>
- <path d="M0 1005L1015 1254H0Z" fill="url(#sky)"/>
+ <use href="#floor" fill="url(#sky)"/>
  <g clip-path="url(#floorEdge)"><rect y="980" width="1100" height="300" filter="url(#vapour)"/><rect y="980" width="1100" height="300" filter="url(#xerox)" opacity=".44"/></g>
  <path fill="url(#sweep)" d="M0 1006H7V1080H94V1119H276V1151H375V1208H489V1232H657V1254H0Z"/>
 </g>

@@ -1,48 +1,36 @@
-import { NavLink } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { Link, NavLink } from "react-router-dom";
 import { useOwnerSession } from "@/hooks/useOwnerSession";
+import "./site-chrome.css";
 
 const links = [
-  { to: "/work", label: "Experiences" },
-  { to: "/research", label: "Academia" },
-  { to: "/creative", label: "Creative" },
-  { to: "/thoughts", label: "Thoughts" },
-  { to: "/about", label: "About" },
-  { to: "/resume", label: "Resume" },
+  ["Work", "/work"],
+  ["Research", "/research"],
+  ["Creative", "/creative"],
+  ["Thoughts", "/thoughts"],
+  ["About", "/about"],
+  ["Résumé", "/resume"],
 ];
 
-export function Nav() {
+/** Same positions on every page (see site-chrome.css); `theme` only changes the look. */
+export function Nav({ theme = "paper" }: { theme?: "cover" | "paper" }) {
   const { ownerMode } = useOwnerSession();
-  const items = ownerMode
-    ? [...links, { to: "/insights", label: "Insights" }]
-    : links;
+  const items = ownerMode ? [...links, ["Insights", "/insights"]] : links;
 
   return (
-    <header className="w-full">
-      <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between py-6 md:py-8">
-        <NavLink
-          to="/"
-          className="font-serif text-lg md:text-xl text-ink hover:text-accent transition-colors"
-        >
-          Shirley Zhang
-        </NavLink>
-        <nav className="flex items-center flex-wrap gap-x-4 gap-y-1 md:gap-x-8">
-          {items.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) =>
-                cn(
-                  "font-sans text-sm uppercase tracking-[0.06em] text-ink-soft transition-colors hover:text-ink",
-                  isActive && "text-ink underline underline-offset-[6px] decoration-accent",
-                )
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+    <header className={`site-header site-header--${theme}`}>
+      <Link to="/">Xinyue (Shirley) Zhang</Link>
+      <nav aria-label="Main">
+        {items.map(([label, url]) => (
+          <NavLink key={url} to={url} className="site-slot" data-slot={label}>
+            <span>{label}</span>
+            {url === "/resume" && (
+              <span aria-hidden="true" className="resume-arrow">
+                ↗
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </nav>
     </header>
   );
 }

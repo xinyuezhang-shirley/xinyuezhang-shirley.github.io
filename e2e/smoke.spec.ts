@@ -102,7 +102,7 @@ test.describe("site smoke", () => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Shirley Zhang" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Xinyue (Shirley) Zhang" })).toBeVisible();
     await page.getByRole("link", { name: "Work", exact: true }).click();
     await expect(page).toHaveURL(/\/work/);
     expect(errors, errors.join("\n")).toEqual([]);
@@ -123,6 +123,71 @@ test.describe("site smoke", () => {
     await expect(page.locator("#names text")).toHaveCount(5);
     await page.getByRole("link", { name: "Echo", exact: true }).click();
     await expect(page).toHaveURL(/\/work\/echo$/);
+  });
+
+  test("header and footer hold the home page positions on every page", async ({ page }) => {
+    await stubSessionApi(page);
+    const measure = async (path: string) => {
+      await page.goto(path);
+      await expect(page.locator(".site-header nav a")).toHaveCount(6);
+      await page.evaluate(() => document.fonts.ready);
+      return page.evaluate(() => {
+        const bottom =
+          document.querySelector(".site-footer")!.getBoundingClientRect().bottom + window.scrollY;
+        const spots = (selector: string, fromBottom: boolean) =>
+          [...document.querySelectorAll(selector)].map((node) => {
+            const box = node.getBoundingClientRect();
+            const y = box.top + window.scrollY;
+            return [Math.round(box.left), Math.round(fromBottom ? bottom - y : y)];
+          });
+        const name = document.querySelector(".site-header > a")!;
+        return {
+          name: [name.textContent, getComputedStyle(name).font],
+          header: spots(".site-header a", false),
+          footer: spots(".site-footer h2, .site-footer a", true),
+        };
+      });
+    };
+    const home = await measure("/");
+    expect(home.footer).toHaveLength(4);
+    for (const path of [
+      "/work",
+      "/work/nommi",
+      "/research",
+      "/creative",
+      "/creative/dreams",
+      "/thoughts",
+      "/about",
+      "/resume",
+    ])
+      expect(await measure(path), path).toEqual(home);
+  });
+
+  test("home artwork reaches both screen edges while type grows only a little", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "desktop only");
+    await stubSessionApi(page);
+    await page.setViewportSize({ width: 1120, height: 900 });
+    await page.goto("/");
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        return {
+          word: Math.round(box("#names text").width),
+          left: box("#skyEdge, #print > g").left,
+          plate: Math.round(box("#plate").width),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+    const { word } = await measure();
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await expect.poll(async () => (await measure()).plate).toBe(1920);
+    const wide = await measure();
+    expect(wide.word).toBeGreaterThan(word);
+    expect(wide.word).toBeLessThanOrEqual(Math.ceil(word * 1.2));
+    expect(wide.left).toBeLessThanOrEqual(1);
+    expect(wide.overflow).toBeLessThanOrEqual(0);
   });
 
   test("open a project room and navigate back", async ({ page }) => {
