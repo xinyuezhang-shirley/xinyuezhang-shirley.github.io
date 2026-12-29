@@ -132,7 +132,8 @@ test.describe("site smoke", () => {
       await expect(page.locator(".site-header nav a")).toHaveCount(6);
       await page.evaluate(() => document.fonts.ready);
       return page.evaluate(() => {
-        const bottom = document.documentElement.scrollHeight;
+        const bottom =
+          document.querySelector(".site-footer")!.getBoundingClientRect().bottom + window.scrollY;
         const spots = (selector: string, fromBottom: boolean) =>
           [...document.querySelectorAll(selector)].map((node) => {
             const box = node.getBoundingClientRect();

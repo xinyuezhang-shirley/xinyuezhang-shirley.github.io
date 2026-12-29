@@ -4,7 +4,8 @@
  * Every nav and footer item is a "slot": an invisible copy of the home page's
  * word, in the home page's type, holds the space, and the visible word sits on
  * top. A page theme can change type, color or case without moving anything.
- * Keep a theme's words no wider than the slot plus the gap beside it.
+ * Give the visible word a zero line height so its font can't stretch the slot, and
+ * keep a theme's words no wider than the slot plus the gap beside it.
  */
 @font-face {
   font-family: "Cover VT323";
@@ -120,7 +121,7 @@
   }
   nav a > span:first-child {
     font:
-      400 clamp(12px, 0.94vw, 15px)/1 "Inter",
+      400 clamp(12px, 0.94vw, 15px)/0 "Inter",
       system-ui,
       sans-serif;
     letter-spacing: 0.04em;
@@ -144,14 +145,14 @@
 
   h2 > span {
     font:
-      italic 300 0.82em/1 "Fraunces",
+      italic 300 0.82em/0 "Fraunces",
       Georgia,
       serif;
     letter-spacing: -0.03em;
   }
   a > span {
     font:
-      0.94em/1 "Inter",
+      0.94em/0 "Inter",
       system-ui,
       sans-serif;
   }
