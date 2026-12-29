@@ -1,19 +1,47 @@
-import { ContactSection } from "@/components/contact/ContactSection";
+import type { ReactNode } from "react";
+import { contact } from "@/content/contact";
+import "./site-chrome.css";
 
-export function Footer() {
+const links = [
+  [contact.email, `mailto:${contact.email}`],
+  ["LinkedIn", contact.linkedin],
+  ["GitHub", contact.github],
+];
+
+/**
+ * Same positions on every page, measured from the bottom (see site-chrome.css).
+ * `theme` only changes the look; `children` is optional background artwork.
+ */
+export function Footer({
+  theme = "paper",
+  children,
+}: {
+  theme?: "cover" | "paper";
+  children?: ReactNode;
+}) {
   return (
-    <footer className="w-full mt-32">
-      <ContactSection />
-      <div className="border-t border-line">
-        <div className="container flex flex-col md:flex-row items-start md:items-center justify-between gap-4 py-8 text-sm">
-          <span className="font-sans text-ink-faint">
-            © {new Date().getFullYear()} Xinyue (Shirley) Zhang
+    <footer id="contact" className={`site-footer site-footer--${theme}`}>
+      {children}
+      <section aria-labelledby="contact-heading">
+        <h2 id="contact-heading">
+          <span className="site-slot" data-slot="Get in touch">
+            <span>Get in touch</span>
           </span>
-          <span className="font-sans text-xs text-ink-faint tracking-[0.04em]">
-            Reading room
-          </span>
+        </h2>
+        <div className="site-footer__links">
+          {links.map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              className="site-slot"
+              data-slot={`${label} ↗`}
+              {...(href.startsWith("https:") && { target: "_blank", rel: "noopener noreferrer" })}
+            >
+              <span>{label} ↗</span>
+            </a>
+          ))}
         </div>
-      </div>
+      </section>
     </footer>
   );
 }

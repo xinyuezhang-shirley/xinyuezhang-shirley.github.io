@@ -1,22 +1,12 @@
 import { useLayoutEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useOwnerSession } from "@/hooks/useOwnerSession";
-import { contact } from "@/content/contact";
+import { useNavigate } from "react-router-dom";
+import { Footer } from "@/components/layout/Footer";
+import { Nav } from "@/components/layout/Nav";
 import artwork from "./aftercurrent.svg?raw";
 import { animateCover } from "./animateCover";
 import "./aftercurrent.css";
 
-const links = [
-  ["Work", "/work"],
-  ["Research", "/research"],
-  ["Creative", "/creative"],
-  ["Thoughts", "/thoughts"],
-  ["About", "/about"],
-  ["Résumé", "/resume"],
-];
-
 export default function Home() {
-  const { ownerMode } = useOwnerSession();
   const cover = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   useLayoutEffect(() => {
@@ -41,24 +31,7 @@ export default function Home() {
   }, []);
   return (
     <div className="aftercurrent">
-      <header>
-        <Link to="/" aria-label="Shirley Zhang">
-          Xinyue (Shirley) Zhang
-        </Link>
-        <nav aria-label="Main">
-          {links.map(([label, url]) => (
-            <Link key={url} to={url}>
-              {label}
-              {url === "/resume" && (
-                <span aria-hidden="true" className="resume-arrow">
-                  ↗
-                </span>
-              )}
-            </Link>
-          ))}
-          {ownerMode && <Link to="/insights">Insights</Link>}
-        </nav>
-      </header>
+      <Nav theme="cover" />
       <h1 className="sr-only">Shirley Zhang — AI / software engineer &amp; daydreamer</h1>
       <div
         className="cover-art"
@@ -79,7 +52,7 @@ export default function Home() {
           }
         }}
       />
-      <footer>
+      <Footer theme="cover">
         <svg aria-hidden="true" viewBox="0 0 1440 380" preserveAspectRatio="none">
           <g stroke="white" fill="none" opacity=".41">
             {Array.from({ length: 22 }, (_, index) => (
@@ -90,24 +63,7 @@ export default function Home() {
             ))}
           </g>
         </svg>
-        <section>
-          <h2>Get in touch</h2>
-          <div>
-            <a href={"mailto:" + contact.email}>{contact.email} ↗</a>
-            <a href={contact.linkedin}>LinkedIn ↗</a>
-            <a href={contact.github}>GitHub ↗</a>
-            <a
-              href="#top"
-              onClick={(event) => {
-                event.preventDefault();
-                window.scrollTo(0, 0);
-              }}
-            >
-              Top ↑
-            </a>
-          </div>
-        </section>
-      </footer>
+      </Footer>
     </div>
   );
 }
