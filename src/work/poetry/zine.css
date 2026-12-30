@@ -1,0 +1,691 @@
+/*
+ * The poetry zine: a cover and eleven poems, each on its own copier paper.
+ * Every sheet sets --paper and --ink. Squares are drawn by pixels.ts, words by typing.ts.
+ */
+@import url("@fontsource/jacquard-24/latin-400.css");
+@import url("@fontsource/courier-prime/latin-400.css");
+@import url("@fontsource/courier-prime/latin-ext-400.css");
+
+@font-face {
+  /* Noto Serif SC, only the characters of the one Chinese poem (SIL Open Font License) */
+  font-family: "Landscape Characters";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./landscape-characters.woff2") format("woff2");
+}
+
+.poetry-zine {
+  --paper: #000;
+  --ink: #fff;
+  --side: 4.1%;
+  overflow-x: clip;
+  background: #000;
+  color: var(--ink);
+  font: 400 clamp(15px, 1.24vw, 21px) / 1.6 "Courier Prime", "Courier New", monospace;
+  font-variant-ligatures: none;
+
+  p,
+  h1,
+  h2,
+  h3,
+  ol {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: 0;
+    color: inherit;
+  }
+  mark {
+    background: none;
+    color: inherit;
+  }
+}
+
+/* —— Words —— */
+.zine-poem {
+  position: relative;
+  min-width: 0;
+}
+.poetry-zine .zine-title {
+  font: 400 clamp(58px, 8.6vw, 168px) / 0.82 "Jacquard 24", serif;
+  text-wrap: balance;
+}
+.zine-title .zine-line {
+  display: block;
+}
+.poetry-zine .zine-date {
+  margin: 1.3em 0 3em;
+}
+.zine-lines .zine-line {
+  padding-left: 2em;
+  text-indent: -2em;
+}
+.zine-line.is-waiting {
+  opacity: 0;
+}
+.zine-unwritten {
+  visibility: hidden;
+}
+.zine-word {
+  display: inline-block;
+  text-indent: 0;
+
+  span {
+    display: inline-block;
+  }
+}
+
+.zine-live {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-indent: 0;
+  text-decoration: underline 2px;
+  text-underline-offset: 0.24em;
+}
+button.zine-live {
+  cursor: pointer;
+}
+button.zine-live:hover,
+button.zine-live[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration-color: transparent;
+}
+.is-falling button.zine-live.zine-live {
+  background: none;
+  color: inherit;
+  text-decoration: none;
+}
+.poetry-zine :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* —— Photos —— */
+.zine-photo {
+  position: relative;
+  overflow: hidden;
+
+  img,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  img[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+  &:not(.is-ready) img {
+    opacity: 0;
+  }
+}
+.zine-photo__squares {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.zine-photo--fill {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto !important;
+}
+.zine-follow {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+}
+
+/* —— Sheets —— */
+.zine-sheet {
+  position: relative;
+  display: grid;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 15vh var(--side) 26vh;
+}
+.zine-edge {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(clamp(17px, 2.0833vw, 34px) * 5);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.zine-cover {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 460px;
+}
+.zine-cover .zine-photo img {
+  object-position: 50% 30%;
+}
+.zine-cover__title {
+  position: absolute;
+  left: var(--side);
+  bottom: 5vh;
+  pointer-events: none;
+
+  h1 {
+    margin-left: -0.03em;
+    font: 400 clamp(120px, 27vw, 560px) / 0.74 "Jacquard 24", serif;
+  }
+  p {
+    margin-top: 2.4em;
+  }
+}
+
+.zine-contents {
+  --paper: #fff;
+  --ink: #000;
+  display: grid;
+  grid-template-columns: 1fr 27vw;
+  gap: 4vw;
+  align-items: center;
+  min-height: 100vh;
+  padding: 8vh var(--side) 20vh;
+  background: var(--paper);
+  color: var(--ink);
+
+  ol {
+    list-style: none;
+    font: 400 clamp(33px, min(4.5vw, 7vh), 88px) / 1.02 "Jacquard 24", serif;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  li a {
+    display: inline-block;
+  }
+  a:hover,
+  a:focus-visible {
+    background: #000;
+    color: #fff;
+    box-shadow:
+      0.14em 0 #000,
+      -0.14em 0 #000;
+  }
+  .zine-contents__list > p {
+    margin-top: 2.6em;
+  }
+}
+.zine-contents__photo {
+  height: 72vh;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  .zine-photo {
+    width: min(100%, 48vh);
+  }
+  > span {
+    writing-mode: vertical-rl;
+    font: 600 15vh/1 "Landscape Characters", serif;
+  }
+}
+
+.zine-poetry {
+  --paper: #fff;
+  --ink: #000;
+  grid-template-columns: 1fr 47vw;
+  gap: 3vw;
+  padding-right: 0;
+}
+.zine-poetry .zine-photo {
+  width: 100%;
+}
+
+.zine-flowers {
+  --paper: #f3b8c4;
+  --ink: #1d0a08;
+  grid-template-columns: 40vw 1fr;
+  gap: 6vw;
+  align-items: center;
+  padding: 0 var(--side) 0 0;
+}
+.zine-flowers .zine-photo {
+  width: 100%;
+  mix-blend-mode: multiply;
+}
+.zine-flowers .zine-poem {
+  padding: 18vh 0 24vh;
+}
+
+.zine-landscape {
+  --paper: #12402f;
+  --ink: #e4f2e4;
+  grid-template-columns: 1fr auto;
+  gap: 3vw;
+  align-items: end;
+  min-height: 108vh;
+  padding-top: 13vh;
+}
+.zine-landscape__poem {
+  order: 2;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 3.2vh;
+  font: 600 min(10.4vh, 6.2vw) / 1 "Landscape Characters", serif;
+
+  h3,
+  p {
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+  }
+  h3 {
+    margin-left: 1.5vh;
+    font-size: 0.4em;
+  }
+}
+.zine-landscape .zine-title {
+  max-width: 5.4em;
+}
+.zine-landscape p {
+  transition: opacity 0.2s;
+}
+.zine-landscape .is-far {
+  opacity: 0.35;
+}
+.zine-languages {
+  display: flex;
+  gap: 1.6em;
+  margin-top: 2.4em;
+}
+
+.zine-love {
+  --paper: #a9d6d2;
+  --ink: #0b1f38;
+  grid-template-columns: 1fr 38vw;
+  gap: 4vw;
+  padding-right: 0;
+}
+.zine-love .zine-photo {
+  height: 88vh;
+  margin-left: auto;
+}
+
+.zine-romantic {
+  --paper: #b3121d;
+  --ink: #fff;
+  padding-top: 0;
+}
+.zine-romantic .zine-photo {
+  width: 66vw;
+  margin-left: auto;
+  margin-right: calc(-1 * 4.1vw);
+}
+.zine-romantic .zine-poem {
+  margin-top: -13vw;
+}
+.zine-romantic .zine-title {
+  max-width: 6.4em;
+}
+.zine-romantic .zine-lines {
+  margin-left: 24vw;
+}
+.zine-eyelids {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  pointer-events: none;
+  animation: zine-wait 3s both;
+
+  i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50.5%;
+    background: #000;
+    animation: zine-lid 3s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+  i:first-child {
+    top: 0;
+    transform-origin: top;
+  }
+  i:last-child {
+    bottom: 0;
+    transform-origin: bottom;
+  }
+}
+@keyframes zine-wait {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes zine-lid {
+  0%,
+  100% {
+    transform: scaleY(0);
+  }
+  34%,
+  66% {
+    transform: scaleY(1);
+  }
+}
+
+.zine-birthday {
+  --paper: #f8d648;
+  --ink: #2a0d05;
+  grid-template-columns: 38vw 1fr;
+  gap: 5vw;
+  padding-left: 0;
+}
+.zine-birthday .zine-photo {
+  height: 88vh;
+}
+.zine-birthday .zine-line {
+  transition: opacity 0.35s;
+}
+.zine-birthday .zine-lines .zine-line {
+  position: relative;
+  padding-left: 5em;
+
+  &::before {
+    content: attr(data-count);
+    position: absolute;
+    left: 0;
+    width: 2em;
+    text-align: right;
+    text-indent: 0;
+  }
+}
+.only-primes .zine-lines .zine-line {
+  opacity: 0.13;
+
+  &:is(
+    [data-count="2"],
+    [data-count="3"],
+    [data-count="5"],
+    [data-count="7"],
+    [data-count="11"],
+    [data-count="13"],
+    [data-count="17"],
+    [data-count="19"]
+  ) {
+    opacity: 1;
+  }
+}
+
+.zine-ode {
+  --paper: #000;
+  --ink: #fff;
+  --lit: #fff;
+  --dim: #968d86;
+  --flame: #ffb43d;
+  grid-template-columns: 1fr;
+  padding-top: 12vh;
+}
+.zine-ode .zine-photo {
+  width: 58vw;
+}
+.zine-ode .zine-poem {
+  margin-top: -5vw;
+  background: radial-gradient(circle 300px at var(--x, 40%) var(--y, 40%), var(--lit), var(--dim));
+  background-clip: text;
+  color: transparent;
+
+  .zine-title,
+  .zine-title .zine-line {
+    color: #fff;
+  }
+  mark {
+    color: var(--flame);
+  }
+  .zine-live {
+    text-decoration-color: var(--flame);
+  }
+  .zine-live:hover {
+    background: var(--flame);
+    color: #000;
+
+    mark {
+      color: #000;
+    }
+  }
+}
+.zine-ode blockquote {
+  margin: 0 0 4em;
+  max-width: 58ch;
+
+  cite {
+    display: block;
+    font-style: normal;
+  }
+}
+.zine-ode .zine-lines {
+  max-width: 100ch;
+}
+.zine-ode.is-out {
+  --lit: #1c1a19;
+  --dim: #1c1a19;
+
+  .zine-photo {
+    opacity: 0.12;
+  }
+  .zine-title .zine-line {
+    color: #1c1a19;
+  }
+}
+
+.zine-sleepless {
+  --paper: #2a3069;
+  --ink: #e9e7ff;
+  grid-template-columns: 1fr 46vw;
+  gap: 3vw;
+  padding-right: 0;
+}
+.zine-sleepless .zine-photo {
+  width: 100%;
+}
+
+.zine-thief {
+  --paper: #d3d3d6;
+  --ink: #000;
+  grid-template-columns: 40vw 1fr;
+  gap: 5vw;
+  padding-left: 0;
+}
+.zine-thief .zine-photo {
+  height: 88vh;
+}
+
+.zine-fear {
+  --paper: #000;
+  --ink: #fff;
+  padding: 0;
+
+  > .zine-photo {
+    position: sticky;
+    inset: 0 0 auto;
+    grid-area: 1 / 1;
+    height: 100vh;
+    height: 100svh;
+  }
+  .zine-poem {
+    grid-area: 1 / 1;
+    padding: 46vh var(--side) 34vh;
+  }
+  /* Strips of paper, so every line reads over the bright fingers */
+  .zine-date,
+  .zine-lines .zine-line {
+    width: fit-content;
+    background: #000;
+    box-shadow:
+      0.4em 0 #000,
+      -0.4em 0 #000;
+  }
+}
+.zine-fear .zine-poem {
+  transition: opacity 0.5s;
+  pointer-events: none;
+
+  button {
+    pointer-events: auto;
+  }
+}
+.zine-fear.is-open .zine-poem {
+  opacity: 0;
+}
+
+.zine-renaissance {
+  --paper: #e9e7e2;
+  --ink: #000;
+  --stone: #b4b0a8;
+  grid-template-columns: 1fr 36vw;
+  gap: 4vw;
+  padding-right: 0;
+}
+.zine-renaissance .zine-photo {
+  height: 88vh;
+  margin-left: auto;
+}
+.zine-stone {
+  position: relative;
+  align-self: start;
+
+  canvas {
+    position: absolute;
+    left: -5vw;
+    top: -4vh;
+    width: calc(100% + 5vw);
+    height: calc(100% + 8vh);
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+}
+
+.zine-back {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 5vw;
+  padding: 20vh var(--side) 6vh;
+
+  .zine-photo {
+    width: min(34vw, 50vh);
+  }
+  nav {
+    display: grid;
+    font: 400 clamp(48px, 7vw, 130px) / 0.95 "Jacquard 24", serif;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline 3px;
+    text-underline-offset: 0.12em;
+  }
+}
+
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .poetry-zine {
+    --side: 5%;
+    font-size: clamp(13.5px, 3.75vw, 22px);
+  }
+  .poetry-zine .zine-title {
+    font-size: clamp(54px, 17vw, 130px);
+  }
+  .zine-cover__title h1 {
+    font-size: 39vw;
+  }
+  .zine-sheet.zine-sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9vh;
+    min-height: 0;
+    padding: 0 var(--side) 22vh;
+  }
+  .zine-sheet .zine-follow {
+    position: static;
+    height: auto;
+    order: -1;
+  }
+  .zine-sheet > .zine-photo:not(.zine-photo--fill),
+  .zine-sheet .zine-follow {
+    width: auto;
+    margin: 0 -5.6%;
+  }
+  .zine-sheet .zine-follow .zine-photo {
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+  .zine-sheet .zine-poem {
+    margin-top: 0;
+    padding: 0;
+  }
+  .zine-contents {
+    display: block;
+    min-height: 0;
+    padding-top: 9vh;
+
+    ol {
+      font-size: clamp(30px, 9.2vw, 70px);
+    }
+    li {
+      margin-bottom: 0.28em;
+    }
+  }
+  .zine-contents__photo {
+    display: none;
+  }
+  .zine-landscape.zine-landscape {
+    padding-top: 12vh;
+  }
+  .zine-landscape__poem {
+    order: 0;
+    justify-content: space-between;
+    gap: 0;
+    font-size: min(14vw, 9vh);
+
+    h3 {
+      margin-left: 0;
+    }
+  }
+  .zine-romantic .zine-lines {
+    margin-left: 0;
+  }
+  .zine-birthday .zine-lines .zine-line {
+    padding-left: 4.4em;
+
+    &::before {
+      left: -0.4em;
+    }
+  }
+  .zine-fear.zine-fear {
+    display: grid;
+    padding: 0;
+
+    .zine-poem {
+      padding: 62vh var(--side) 34vh;
+    }
+  }
+  .zine-cover .zine-photo img {
+    object-position: 32% 30%;
+  }
+  .zine-back .zine-photo {
+    width: 42vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zine-eyelids {
+    display: none;
+  }
+}

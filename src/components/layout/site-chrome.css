@@ -194,6 +194,39 @@
   }
 }
 
+/* Poetry: white on black, because the cover photo is too bright to set words on */
+.site-header--zine {
+  position: absolute;
+  inset: 0 0 auto;
+  color: #fff;
+  background: #000;
+
+  a:hover,
+  nav a[aria-current="page"] > span:first-child {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+}
+.site-footer--zine {
+  color: #fff;
+
+  h2 > span {
+    font:
+      400 1.12em/0 "Jacquard 24",
+      serif;
+    letter-spacing: 0;
+  }
+  a > span {
+    font:
+      0.98em/0 "Courier Prime",
+      monospace;
+  }
+  a:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+}
+
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {
   .site-header--folder {
     position: relative;

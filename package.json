@@ -57,6 +57,8 @@
     ]
   },
   "dependencies": {
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/jacquard-24": "^6.0.0",
     "@fontsource/vt323": "6.0.1",
     "@tiptap/extension-image": "^3.29.1",
     "@tiptap/extension-link": "^3.29.1",

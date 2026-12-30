@@ -11,7 +11,7 @@ const links = [
 ];
 
 /** Same positions on every page (see site-chrome.css); `theme` only changes the look. */
-export function Nav({ theme = "paper" }: { theme?: "cover" | "paper" | "folder" }) {
+export function Nav({ theme = "paper" }: { theme?: "cover" | "paper" | "folder" | "zine" }) {
   const { ownerMode } = useOwnerSession();
   const items = ownerMode ? [...links, ["Insights", "/insights"]] : links;
 
