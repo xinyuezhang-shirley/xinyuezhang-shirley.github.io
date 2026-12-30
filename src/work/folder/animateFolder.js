@@ -292,7 +292,7 @@ export function animateFolder(root, { jobs, titles, start }) {
     layer(layers.tabs, open, 1);
     layer(layers.right, open, 1);
     layer(layers.left, open && index > 0, 1);
-    layer(layers.rings, open && (index > 0 || amount > 0.08), !index && amount < 1 ? 3 : 5);
+    layer(layers.rings, open && (index > 0 || amount > 0.08), !index && amount < 0.5 ? 3 : 5);
     layers.rings.style.clipPath = !index && amount < 0.5 ? "inset(0 0 0 720px)" : "none";
     for (const node of depthRight)
       node.style.display = node.dataset.depth <= last - index ? "" : "none";
