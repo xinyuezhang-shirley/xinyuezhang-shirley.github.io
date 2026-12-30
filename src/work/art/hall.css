@@ -1,7 +1,17 @@
 .art-hall {
   position: relative;
-  background: #050505;
-  color: #fff;
+  background: #e9e8e5;
+  color: #22201f;
+}
+/* Up close, the picture has the whole view */
+.art-hall .site-header {
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.art-hall:has([data-close="yes"]) .site-header {
+  visibility: hidden;
+  opacity: 0;
 }
 .art-hall__walk {
   position: relative;
@@ -21,7 +31,7 @@
   }
 }
 
-/* Lettering on the glass; animateHall.js places it beside (or under) the open piece */
+/* The label under the open piece, placed by animateHall.js */
 .art-hall__label {
   position: absolute;
   visibility: hidden;
@@ -31,7 +41,7 @@
     visibility 0.35s;
   pointer-events: none;
   font:
-    400 clamp(14px, 1.7vh, 18px)/1.45 "Figtree",
+    400 14px/1.45 "Figtree",
     system-ui,
     sans-serif;
 
@@ -40,22 +50,16 @@
     opacity: 1;
   }
   h2 {
-    margin: 0 0 0.55em;
-    font:
-      500 clamp(25px, 4.6vh, 46px)/1.06 "Bodoni Moda",
-      "Songti SC",
-      "Noto Serif SC",
-      serif;
-    font-variation-settings: "opsz" 18;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
   }
   p {
     margin: 0;
-    max-width: 30em;
+    max-width: 34em;
   }
   p + p {
-    margin-top: 0.7em;
+    margin-top: 0.5em;
   }
 }
 
@@ -70,9 +74,9 @@
     min-width: 44px;
     height: 44px;
     padding: 0 16px;
-    border: 1px solid rgb(209 237 230 / 0.6);
-    background: rgb(20 24 23 / 0.55);
-    color: #fff;
+    border: 1px solid rgb(34 32 31 / 0.35);
+    background: rgb(255 255 255 / 0.6);
+    color: inherit;
     font:
       600 14px/1 "Figtree",
       system-ui,
@@ -82,10 +86,10 @@
     outline: none;
   }
   button:hover {
-    background: rgb(209 237 230 / 0.22);
+    background: #fff;
   }
   .art-hall__view:not([data-pointer]) & button:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid #22201f;
     outline-offset: 2px;
   }
 }
@@ -98,11 +102,11 @@
 
   h1 {
     grid-column: 1 / -1;
-    font: 400 96px/1 "Bodoni Moda", serif;
+    font: 600 20px/1.3 "Figtree", sans-serif;
   }
   h2 {
     margin: 14px 0 4px;
-    font: 500 24px/1.1 "Bodoni Moda", serif;
+    font: 600 14px/1.45 "Figtree", sans-serif;
   }
 }
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {

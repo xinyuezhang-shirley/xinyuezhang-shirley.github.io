@@ -1,53 +1,87 @@
 import { approach, clamp, createStage, ease, mix, run, smooth } from "@/work/depth/stage";
 
 /*
- * The hall. Units: a picture is about one unit tall, your eye is at y = 0, and you walk
- * towards -z. Every easel is a glass panel in a concrete block, with the picture and its
- * label on the glass; the floor reflects them. The walls take the color of the pictures
- * you are passing.
+ * The hall, a daylit museum room. Units: a unit is about 1.2 m, your eye is at y = 0, and
+ * you walk towards -z. Every easel is a sheet of glass in a concrete block, with a framed
+ * picture in the middle of it and a small label underneath. All pictures hang on one center
+ * line at eye level, whatever their size, in pairs on both sides of the aisle.
  */
 const FLOOR = -1.3;
-const HALF = 4.6; // from the middle to a wall
-const ROW = 1.55; // between one row and the next
-const BEFORE = 2.7; // how far in front of a piece you stand when you scroll to it
-const LABEL = 0.72; // the width of the words beside a picture
+const HALF = 4.4; // from the middle to a wall
+const ROW = 1.8; // between one pair and the next
+const DEPTH = 0.05; // of a frame
+const MARGIN = 0.13; // of glass around a frame
+const LABEL = 1.1; // the width of a label's texture, four times its height
+const SEEN = [7.5, 11.5]; // pieces come out of the haze between these distances
 const PER_UNIT = 300; // px of scrolling for one unit of walking
-const WALK_IN = 3;
-const START = 2.5; // where you stand before scrolling
+const WALK_IN = 1.5;
+
+const HAZE = [0.915, 0.91, 0.9];
+const WALL = [0.945, 0.94, 0.93];
+const CEILING = [0.86, 0.857, 0.85];
+const GROUND = [0.74, 0.732, 0.72];
+const CONCRETE = [0.66, 0.655, 0.645];
 
 const FRAGMENT = `
 in vec2 at;
 in vec3 place;
 uniform sampler2D uPicture;
 uniform int uKind;
-uniform float uAlpha, uLight, uFar, uGlow;
+uniform float uAlpha, uVeil, uClear, uFrame, uCeiling, uEnd, uHover;
 uniform vec2 uSize;
 uniform vec3 uColor, uEye;
 out vec4 color;
+const vec3 haze = vec3(${HAZE});
+float edge(float d) { return exp(-max(d, 0.) * 2.6); }
 void main() {
   float away = uEye.z - place.z;
-  float dark = pow(1. - .9 * smoothstep(2., uFar, away), 1.8);
-  dark = mix(dark, 1., uGlow);
+  float air = max(.62 * smoothstep(3., 14., away) * (1. - uClear), uVeil);
   vec4 c;
-  if (uKind == 0) c = texture(uPicture, at);
-  else if (uKind == 1) c = texture(uPicture, at) * .34 * (1. - smoothstep(0., 1.7, ${FLOOR} - place.y));
-  else if (uKind == 2) {
+  if (uKind <= 1) {
+    // The print in its frame
     vec2 q = min(at, 1. - at) * uSize;
-    float edge = min(q.x, q.y);
-    float rim = 1. - smoothstep(.004, .004 + fwidth(edge) * 1.5, edge);
-    float sheen = smoothstep(.0, .5, at.x * .6 + at.y * .5 - .35) * .025;
-    c = vec4(.82, .93, .9, 1.) * mix(.035 + sheen, .62, rim);
-  } else if (uKind == 3) c = vec4(uColor * (1. - smoothstep(0., .5, ${FLOOR} - place.y) * step(place.y, ${FLOOR})), 1.);
-  else c = vec4(uColor, 1.);
-  color = vec4(c.rgb * uLight * dark, c.a) * uAlpha;
+    float in_ = min(q.x, q.y) - uFrame;
+    vec2 uv = (at * uSize - uFrame) / (uSize - 2. * uFrame);
+    vec4 print = texture(uPicture, clamp(uv, 0., 1.));
+    vec3 paper = print.rgb + (1. - print.a) * .97;
+    paper *= .86 + .14 * smoothstep(0., .02, in_);
+    float inside = smoothstep(-fwidth(in_) * .5, fwidth(in_) * .5, in_);
+    c = vec4(mix(vec3(.12, .115, .11), paper, inside), 1.);
+    if (uKind == 1) c *= .3 * (1. - smoothstep(0., 1.5, ${FLOOR} - place.y));
+  } else if (uKind == 2) {
+    // Glass: almost nothing, with a green edge
+    vec2 q = min(at, 1. - at) * uSize;
+    float d = min(q.x, q.y);
+    float rim = 1. - smoothstep(.005, .005 + fwidth(d) * 1.2, d);
+    float sheen = smoothstep(.0, .5, at.x * .6 + at.y * .5 - .35) * .1;
+    c = vec4(1.) * (.05 + sheen);
+    c = mix(c, vec4(.42, .53, .5, 1.) * (.26 + .5 * uHover), rim);
+  } else if (uKind == 3) c = vec4(uColor, 1.);
+  else if (uKind == 4) {
+    // The room, darker where its planes meet
+    float d = 1. - .13 * edge(abs(place.x) > ${HALF} - .001 ? 9. : ${HALF} - abs(place.x));
+    d *= 1. - .13 * edge(place.y > uCeiling - .001 ? 9. : uCeiling - place.y);
+    d *= 1. - .16 * edge(place.y < ${FLOOR} + .001 ? 9. : place.y - ${FLOOR});
+    d *= 1. - .1 * edge(place.z < uEnd + .001 ? 9. : place.z - uEnd);
+    c = vec4(uColor * d, 1.);
+  } else if (uKind == 5) c = vec4(uColor, 1.) * texture(uPicture, at).a;
+  else {
+    // A soft shadow
+    vec2 q = (at - .5) * 2.;
+    c = vec4(.1, .095, .09, 1.) * pow(max(0., 1. - dot(q, q)), 2.);
+  }
+  c.rgb = mix(c.rgb, haze * c.a, air);
+  // Enough noise to keep the walls from banding
+  c.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200. * c.a;
+  color = c * uAlpha;
 }`;
 const PICTURE = 0;
 const MIRROR = 1;
 const GLASS = 2;
-const BLOCK = 3;
-const FLAT = 4;
-
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const PLAIN = 3;
+const ROOM = 4;
+const WORDS = 5;
+const SHADOW = 6;
 
 export function animateHall(root, { works, finale, onOpen, onClose }) {
   const canvas = root.querySelector("canvas");
@@ -60,73 +94,73 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---- Where everything stands
-  let narrow = false; // a tall screen: the words hang under the picture
-  let ceiling = 1.75;
+  let narrow = false; // a tall screen: one picture at a time, left and right
+  let ceiling = 2.1;
   let lens = 1; // half the height of the view, one unit away
   let end = 0;
+  let start = 2.5; // how far from the first pictures you begin, and stop at each one
   const pieces = [...works, finale].map((work, index) => ({
     work,
     index,
     last: work === finale,
-    ground: rgb(work.ground),
     shown: 1,
     hover: 0,
     picture: null,
     large: null,
     words: null,
   }));
-  const sign = { picture: null };
+  const sign = { words: null, w: 0.62, h: 0.47, frame: 0 };
 
   const arrange = () => {
     stage.resize();
     const aspect = stage.width / stage.height;
     narrow = aspect < 0.9;
+    start = narrow ? 3.4 : 2.5;
     lens = narrow ? 0.62 : 0.5;
-    ceiling = narrow ? 3.1 : 1.75;
-    let row = 1;
+    ceiling = narrow ? 2.7 : 2.1;
+    // The first place is the introduction's; the pair behind stands wider, clear of it
+    const hang = (piece, place) => {
+      const row = narrow ? place : Math.floor(place / 2);
+      const outer = !narrow && row % 2 === 1;
+      piece.side = place % 2 ? 1 : -1;
+      piece.panel = piece.w + 2 * (piece.frame + MARGIN);
+      piece.x = piece.side * ((narrow ? 0.02 : outer ? (row === 1 ? 2.3 : 1.72) : 0.52) + piece.panel / 2);
+      piece.y = 0;
+      piece.z = narrow ? -row * 0.95 : -row * ROW;
+      piece.top = piece.h / 2 + piece.frame + MARGIN;
+    };
+    hang(sign, 0);
     pieces.forEach((piece, k) => {
-      const { ratio } = piece.work;
-      const tall = Math.sqrt(0.86 / ratio);
-      piece.h = tall;
-      piece.w = tall * ratio;
-      if (piece.last) return;
-      // One by the aisle and one behind it on the other side, trading sides on every row
-      const near = k % 2 === 0;
-      if (near && k) row++;
-      const side = (row % 2 ? -1 : 1) * (near ? 1 : -1);
-      piece.panel = narrow ? piece.w + 0.2 : piece.w + LABEL + 0.32;
-      const inner = narrow ? 0.14 : 0.32;
-      piece.middle = side * (near ? inner + piece.panel / 2 : narrow ? 1.5 : 2.75);
-      piece.x = narrow ? piece.middle : piece.middle - (LABEL + 0.12) / 2;
-      piece.y = narrow ? 0.12 : 0;
-      piece.z = -(row + (near ? 0 : 0.5)) * ROW;
-      piece.top = piece.y + piece.h / 2 + 0.16;
+      const { ratio, tall } = piece.work;
+      piece.h = narrow ? Math.min(tall * 0.8, 0.86 / ratio) : tall;
+      piece.w = piece.h * ratio;
+      piece.frame = 0.01 + 0.01 * piece.h;
+      if (!piece.last) hang(piece, k + 1);
     });
-    end = -(row + 2.6) * ROW;
+    end = pieces[pieces.length - 2].z - 4.2;
     const big = pieces[pieces.length - 1];
-    big.w = narrow ? 2.6 : 3.9;
+    big.w = narrow ? 2.3 : 3.3;
     big.h = big.w / big.work.ratio;
-    big.x = big.middle = 0;
-    big.y = narrow ? 0.3 : 0.2;
-    big.z = end + 0.02;
+    big.x = 0;
+    big.y = narrow ? 0.2 : 0.42;
+    big.z = end + 0.03;
     root.style.height = `${walkLength() * PER_UNIT + stage.height}px`;
     placeLabel();
   };
   // Where the walk ends: far enough from the last picture to see it whole, with its title
-  const leave = () => (narrow ? 2.7 : clamp((3.5 * stage.height) / (lens * stage.width), 3, 4.3));
-  const walkLength = () => -end - leave() + START;
+  const leave = () => (narrow ? 4.7 : clamp((3.7 * stage.height) / (lens * stage.width), 3.7, 5));
+  const walkLength = () => -end - leave() + start;
   const scrollTop = () => root.getBoundingClientRect().top + scrollY;
   const scrollFor = (piece) =>
-    scrollTop() + clamp(START - BEFORE - piece.z, 0, walkLength()) * PER_UNIT;
+    scrollTop() + clamp(-piece.z, 0, walkLength()) * PER_UNIT;
 
-  // ---- Standing in front of a piece
+  // ---- Standing in front of a piece: it fills most of the view, with its label underneath
+  const raise = () => (narrow ? 0.09 : 0.045); // how far above the middle of the view it hangs, for the label's sake
   const poseAt = (piece, close) => {
     const aspect = stage.width / stage.height;
-    const gap = piece.last ? 0.2 : 0.12;
-    const words = piece.last ? LABEL * 1.7 : LABEL;
-    const across = narrow ? piece.w : piece.w + gap + words;
-    const down = narrow ? piece.h + (piece.last ? 1.3 : 0.62) : piece.h;
-    const away = Math.max(down / (narrow ? 0.8 : 0.7), across / (0.88 * aspect)) / (2 * lens);
+    const away =
+      Math.max(piece.h / (narrow ? 0.54 : 0.66), piece.w / ((narrow ? 0.88 : 0.8) * aspect)) /
+      (2 * lens);
     if (close)
       return {
         x: piece.x + pointer.x * piece.w * 0.3,
@@ -134,25 +168,17 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
         z: piece.z + away * 0.42,
         turn: 0,
       };
-    return {
-      x: narrow ? piece.x : piece.x + (gap + words) / 2,
-      y: narrow ? piece.y - (down - piece.h) / 2 : piece.y,
-      z: piece.z + away,
-      turn: 0,
-    };
+    return { x: piece.x, y: piece.y - raise() * 2 * lens * away, z: piece.z + away, turn: 0 };
   };
   const placeLabel = () => {
     const piece = pieces[opened];
     if (!piece) return;
     const pose = poseAt(piece);
     const unit = stage.height / (2 * lens * (pose.z - piece.z));
-    const gap = piece.last ? 0.2 : 0.12;
-    const left = narrow ? piece.x - piece.w / 2 : piece.x + piece.w / 2 + gap;
-    const top = narrow ? piece.y - piece.h / 2 - 0.08 : piece.y + piece.h / 2;
-    const width = narrow ? piece.w : piece.last ? LABEL * 1.7 : LABEL;
-    label.style.left = `${stage.width / 2 + (left - pose.x) * unit}px`;
-    label.style.top = `${stage.height / 2 - (top - pose.y) * unit}px`;
-    label.style.width = `${width * unit}px`;
+    const width = Math.max(piece.w * unit, Math.min(300, stage.width * 0.88));
+    label.style.left = `${(stage.width - width) / 2}px`;
+    label.style.top = `${stage.height / 2 + (pose.y - piece.y + piece.h / 2 + piece.frame) * unit + 16}px`;
+    label.style.width = `${width}px`;
   };
 
   // ---- State
@@ -164,11 +190,10 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
   let going = 1; // 0…1, from one pose to the next
   let length = 1;
   let hovered = -1;
+  let veil = 0; // while one is open, the rest of the hall steps back into the haze
   let last = "";
   const look = { x: 0, y: 0 };
-  const eye = { x: 0, y: 0, z: START - walked, turn: 0 };
-  const air = [0.6, 0.6, 0.6];
-  let house = 1; // the hall lights: down while a piece is open
+  const eye = { x: 0, y: 0, z: start - walked, turn: 0 };
   const move = (seconds) => {
     from = { ...eye };
     going = reduced ? 1 : 0;
@@ -181,6 +206,7 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     const first = opened < 0;
     opened = index;
     close = false;
+    delete root.dataset.close;
     // Stand here when it closes
     expected = Math.round(scrollFor(piece));
     scrollTo({ top: expected, behavior: "instant" });
@@ -193,6 +219,7 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     if (opened < 0) return;
     opened = -1;
     close = false;
+    delete root.dataset.close;
     const target = clamp((scrollY - scrollTop()) / PER_UNIT, 0, walkLength());
     walked = target;
     move(1.1);
@@ -211,12 +238,12 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     const dz = sin * sx - cos;
     for (const piece of pieces) {
       const reach = (piece.z - eye.z) / dz;
-      if (reach < 0.4 || piece.shown < 0.5) continue;
+      if (reach < 0.4 || piece.shown < 0.5 || (reach > SEEN[1] && !piece.last)) continue;
       const x = eye.x + dx * reach;
       const y = eye.y + sy * reach;
       const inside = piece.last
         ? Math.abs(x - piece.x) < piece.w / 2 && Math.abs(y - piece.y) < piece.h / 2
-        : Math.abs(x - piece.middle) < piece.panel / 2 && y < piece.top && y > FLOOR;
+        : Math.abs(x - piece.x) < piece.panel / 2 && y < piece.top && y > FLOOR;
       if (inside) return piece.index;
     }
     return -1;
@@ -256,7 +283,7 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     const target =
       opened >= 0
         ? poseAt(pieces[opened], close)
-        : { x: 0, y: -look.y * 0.12, z: START - walked, turn: look.x * 0.2 };
+        : { x: 0, y: -look.y * 0.12, z: start - walked, turn: look.x * 0.2 };
     if (going < 1) {
       going = Math.min(1, going + dt / length);
       const t = ease(going);
@@ -269,26 +296,15 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     canvas.style.cursor =
       opened >= 0 ? (hovered === opened ? (close ? "zoom-out" : "zoom-in") : "default") : hovered >= 0 ? "pointer" : "";
 
-    // The air: the grounds of the pictures just ahead
-    const now = [0.0001, 0.0001, 0.0001];
-    let total = 0.0003;
     for (const piece of pieces) {
-      const ahead = eye.z - piece.z - (opened >= 0 ? 1.6 : 2.4);
-      const weight = opened === piece.index ? 4 : Math.exp(-ahead * ahead * (piece.last ? 0.25 : 1.4)) * (Math.abs(piece.middle) > 2 ? 0.2 : 1);
-      total += weight;
-      piece.ground.forEach((value, i) => (now[i] += value * weight));
       const inFront = opened >= 0 && piece.index !== opened && piece.z > pieces[opened].z - 0.3;
       piece.shown = reduced ? +!inFront : approach(piece.shown, inFront ? 0 : 1, 5, dt);
-      piece.hover = approach(piece.hover, opened < 0 && (hovered === piece.index || focused === piece.index) ? 1 : 0, 9, dt);
+      const over = opened < 0 && (hovered === piece.index || focused === piece.index);
+      piece.hover = approach(piece.hover, over ? 1 : 0, 9, dt);
     }
-    const middle = (now[0] + now[1] + now[2]) / 3;
-    now.forEach((value, i) => {
-      const richer = clamp((middle + (value - middle) * 1.5) / total);
-      air[i] = approach(air[i], richer, 2.5, dt);
-    });
-    house = approach(house, opened >= 0 ? 0.3 : 1, 3, dt);
+    veil = approach(veil, opened >= 0 ? 0.72 : 0, 4, dt);
 
-    const state = [...Object.values(eye), ...air, house, opened, loaded, stage.width, stage.height]
+    const state = [...Object.values(eye), veil, opened, loaded, stage.width, stage.height]
       .concat(pieces.map((piece) => piece.shown * 3 + piece.hover))
       .map((value) => value.toFixed(4))
       .join();
@@ -304,106 +320,134 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
 
   function render() {
     const aspect = stage.width / stage.height;
-    const far = eye.z - end;
-    stage.begin([0, 0, 0], {
+    stage.begin(HAZE, {
       uEye: [eye.x, eye.y, eye.z],
       uTurn: [Math.cos(eye.turn), Math.sin(eye.turn)],
       uLens: [1 / (lens * aspect), 1 / lens],
-      uFar: Math.min(17, Math.max(far + 2, 9)),
-      uGlow: 0,
-      uLight: 1,
+      uCeiling: ceiling,
+      uEnd: end,
+      uVeil: 0,
+      uClear: 0,
       uAlpha: 1,
     });
-    const ordered = [...pieces].sort((a, b) => a.z - b.z);
-    const near = (piece) =>
-      opened === piece.index ? 1 : piece.shown * smooth(0.25, 0.9, eye.z - piece.z);
-    // While one is open, the rest of the hall steps back
-    const light = (piece) => (opened >= 0 && opened !== piece.index ? 0.4 : 1);
+    const standing = pieces.filter((piece) => !piece.last).reverse(); // far to near
+    const big = pieces[pieces.length - 1];
+    const seen = (piece) => {
+      const away = eye.z - piece.z;
+      if (opened === piece.index) return 1;
+      return piece.shown * smooth(narrow ? 1.2 : 0.3, narrow ? 2.2 : 1, away) * (1 - smooth(...SEEN, away));
+    };
+    const back = (piece) => (opened === piece.index ? 0 : veil);
 
-    // Under the floor first: the reflections
-    for (const piece of ordered) {
-      const alpha = near(piece);
-      if (alpha <= 0 || !piece.picture) continue;
-      stage.draw([piece.x, 2 * FLOOR - piece.y, piece.z], X(piece.w), Y(-piece.h), { uKind: MIRROR, uAlpha: alpha, uLight: light(piece), uGlow: piece.last ? 0.5 : 0 }, piece.picture);
-      if (!piece.last) block(piece, alpha * 0.4, true);
-    }
-    stage.set({ uLight: 1, uAlpha: 1, uGlow: 0 });
+    // The room
     const depth = eye.z + 1 - end;
     const middle = (eye.z + 1 + end) / 2;
-    const paint = (scale, base = 0) => air.map((value) => (value * scale + base) * house);
-    stage.draw([0, FLOOR, middle], X(2 * HALF), [0, 0, -depth], { uKind: FLAT, uColor: paint(0.05, 0.012), uAlpha: 0.55 });
-    stage.draw([0, ceiling, middle], X(2 * HALF), [0, 0, -depth], { uColor: paint(0.3, 0.035), uAlpha: 1 });
-    for (const side of [-1, 1])
-      stage.draw([side * HALF, (FLOOR + ceiling) / 2, middle], [0, 0, -depth], Y(ceiling - FLOOR), { uColor: paint(0.72, 0.05) });
-    stage.draw([0, (FLOOR + ceiling) / 2, end], X(2 * HALF), Y(ceiling - FLOOR), { uColor: paint(0.5, 0.05) });
-    for (let z = -0.8; z > end; z -= ROW)
-      if (z < eye.z - 0.2)
-        stage.draw([0, ceiling - 0.01, z], X(HALF * 1.5), [0, 0, 0.11], { uColor: [house, house * 0.985, house * 0.95] });
-
-    for (const piece of ordered) {
-      const alpha = near(piece);
-      if (alpha <= 0) continue;
-      const lit = light(piece);
-      if (!piece.last) {
-        block(piece, alpha, false, lit);
-        const bottom = FLOOR + 0.17;
-        const tall = piece.top - bottom;
-        stage.draw([piece.middle, bottom + tall / 2, piece.z], X(piece.panel), Y(tall), { uKind: GLASS, uSize: [piece.panel, tall], uAlpha: alpha, uLight: lit * (1 + piece.hover * 0.9) });
-      }
-      const picture = piece.large ?? piece.picture;
-      if (picture)
-        stage.draw([piece.x, piece.y, piece.z], X(piece.w), Y(piece.h), { uKind: PICTURE, uAlpha: alpha, uLight: lit, uGlow: piece.last ? 0.75 : 0 }, picture);
-      stage.set({ uGlow: 0 });
-      if (piece.words && opened !== piece.index) {
-        const size = piece.last && !narrow ? LABEL * 1.7 : LABEL;
-        const left = narrow ? piece.x - piece.w / 2 : piece.x + piece.w / 2 + (piece.last ? 0.2 : 0.12);
-        const high = narrow ? piece.y - piece.h / 2 - 0.08 : piece.y + piece.h / 2;
-        stage.draw([left + size / 2, high - size / 4, piece.z], X(size), Y(size / 2), { uKind: PICTURE, uAlpha: alpha * 0.9, uLight: lit }, piece.words);
-      }
+    const long = [0, 0, -depth];
+    const height = ceiling - FLOOR;
+    stage.draw([0, FLOOR, middle], X(2 * HALF), long, { uKind: ROOM, uColor: GROUND });
+    stage.draw([0, ceiling, middle], X(2 * HALF), long, { uColor: CEILING });
+    // Skylights, and the floor's reflection of them
+    for (let z = -ROW / 2; z > end + 0.5; z -= narrow ? 2 * ROW : ROW)
+      if (z < eye.z - 0.6)
+        for (const side of [-1, 1]) {
+          const x = side * HALF * 0.36;
+          const w = HALF * 0.62;
+          stage.draw([x, ceiling, z], X(w), [0, 0, 0.95], { uKind: PLAIN, uColor: [1, 1, 0.995] });
+          stage.draw([x, 2 * FLOOR - ceiling, z], X(w), [0, 0, 0.95], { uAlpha: 0.13 });
+          stage.set({ uAlpha: 1 });
+        }
+    picture(big, 0.8, true);
+    for (const piece of standing) if (seen(piece) > 0) picture(piece, seen(piece), true);
+    stage.set({ uAlpha: 1, uVeil: 0 });
+    for (const side of [-1, 1]) {
+      const x = side * HALF;
+      stage.draw([x, (FLOOR + ceiling) / 2, middle], long, Y(height), { uKind: ROOM, uColor: WALL });
+      stage.draw([x, FLOOR + 0.03, middle], long, Y(0.06), { uKind: PLAIN, uColor: [0.5, 0.49, 0.48] });
     }
+    stage.draw([0, (FLOOR + ceiling) / 2, end], X(2 * HALF), Y(height), { uKind: ROOM, uColor: WALL });
+    stage.draw([0, FLOOR + 0.03, end], X(2 * HALF), Y(0.06), { uKind: PLAIN, uColor: [0.5, 0.49, 0.48] });
 
-    // The sign at the entrance
-    const signAway = eye.z + 0.1;
-    if (sign.picture && signAway > 0.2 && opened < 0) {
-      const w = narrow ? 1.15 : 1.5;
-      // Against the left edge of the view when you arrive, whole
-      const x = narrow ? -0.12 : -Math.min(2, lens * aspect * (START + 0.1) - 0.08 - w / 2);
-      const tall = narrow ? 2.65 : 2.17; // the word hangs above the first pictures
-      const stand = { x, middle: x, panel: w, z: -0.1 };
-      const alpha = smooth(0.2, 1, signAway);
-      block(stand, alpha);
-      stage.draw([x, FLOOR + 0.17 + tall / 2, -0.1], X(w), Y(tall), { uKind: GLASS, uSize: [w, tall], uAlpha: alpha });
-      stage.draw([x, narrow ? 0.92 : 0.62, -0.1], X(w * 0.92), Y(w * 0.92 * 0.75), { uKind: PICTURE }, sign.picture);
+    // The far wall
+    stage.draw([0, big.y - 0.07, end], X(big.w * 1.12), Y(big.h * 1.16), { uKind: SHADOW, uAlpha: 0.5 });
+    stage.set({ uClear: 0.75, uVeil: back(big) });
+    picture(big, 1);
+    if (opened !== big.index) caption(big, 1, 1.5);
+    stage.set({ uClear: 0, uVeil: 0 });
+
+    for (const piece of standing) {
+      const alpha = seen(piece);
+      if (alpha <= 0) continue;
+      stage.set({ uVeil: back(piece) });
+      easel(piece, alpha, piece.hover);
+      picture(piece, alpha);
+      if (opened !== piece.index) caption(piece, alpha);
+    }
+    const alpha = smooth(narrow ? 1.2 : 0.3, narrow ? 2.2 : 1, eye.z - sign.z) * (1 - veil / 0.72);
+    if (sign.words && alpha > 0) {
+      stage.set({ uVeil: 0 });
+      easel(sign, alpha, 0);
+      const { w, h, x, z } = sign;
+      stage.draw([x, 0, z], X(w), Y(h), { uKind: PLAIN, uColor: [0.985, 0.982, 0.975], uAlpha: alpha });
+      stage.draw([x, 0, z], X(w), Y(h), { uKind: WORDS, uColor: INK, uAlpha: alpha }, sign.words);
     }
   }
 
-  // The concrete block a panel stands in: the faces you can see
-  function block({ middle, z }, alpha, mirrored = false, light = 1) {
-    const w = 0.3;
-    const h = 0.26;
-    const y = FLOOR + (mirrored ? -h / 2 : h / 2);
-    stage.set({ uKind: BLOCK, uAlpha: alpha, uLight: light });
-    const gray = (value) => air.map((part) => value * (0.72 + part * 0.4));
-    if (!mirrored) stage.draw([middle, FLOOR + h, z], X(w), [0, 0, -h], { uColor: gray(0.62) });
-    const side = Math.sign(eye.x - middle);
-    if (Math.abs(eye.x - middle) > w / 2)
-      stage.draw([middle + (side * w) / 2, y, z], [0, 0, h], Y(h), { uColor: gray(0.3) });
-    stage.draw([middle, y, z + h / 2], X(w), Y(h), { uColor: gray(0.42) });
+  // A framed picture; its sides show when you stand to the left or right of it
+  function picture(piece, alpha, mirrored = false) {
+    const texture = piece.large ?? piece.picture;
+    if (!texture) return;
+    const w = piece.w + 2 * piece.frame;
+    const h = piece.h + 2 * piece.frame;
+    const y = mirrored ? 2 * FLOOR - piece.y : piece.y;
+    const front = piece.z + DEPTH / 2;
+    if (!mirrored) {
+      const side = Math.sign(eye.x - piece.x);
+      if (Math.abs(eye.x - piece.x) > w / 2)
+        stage.draw([piece.x + (side * w) / 2, y, piece.z], [0, 0, DEPTH], Y(h), { uKind: PLAIN, uColor: [0.2, 0.195, 0.19], uAlpha: alpha });
+    }
+    const up = Y(mirrored ? -h : h);
+    stage.draw([piece.x, y, front], X(w), up, { uKind: mirrored ? MIRROR : PICTURE, uSize: [w, h], uFrame: piece.frame, uAlpha: alpha }, texture);
+  }
+
+  function caption(piece, alpha, scale = 1) {
+    if (!piece.words) return;
+    const w = LABEL * scale;
+    const left = piece.x - piece.w / 2 - piece.frame;
+    const high = piece.y - piece.h / 2 - piece.frame - 0.05 * scale;
+    stage.draw([left + w / 2, high - w / 8, piece.z], X(w), Y(w / 4), { uKind: WORDS, uColor: INK, uAlpha: alpha }, piece.words);
+  }
+
+  // The sheet of glass and the concrete block it stands in
+  function easel({ x, z, panel, top }, alpha, hover) {
+    const w = 0.34;
+    const h = 0.24;
+    const d = 0.3;
+    const y = FLOOR + h / 2;
+    const gray = (value) => CONCRETE.map((part) => part * value);
+    stage.draw([x, FLOOR, z], X(panel * 1.25), [0, 0, -0.8], { uKind: SHADOW, uAlpha: alpha * 0.22 });
+    stage.draw([x, FLOOR, z], X(w * 1.7), [0, 0, -d * 2], { uAlpha: alpha * 0.6 });
+    stage.set({ uKind: PLAIN, uAlpha: alpha });
+    stage.draw([x, FLOOR + h, z], X(w), [0, 0, -d], { uColor: gray(1.22) });
+    const side = Math.sign(eye.x - x);
+    if (Math.abs(eye.x - x) > w / 2)
+      stage.draw([x + (side * w) / 2, y, z], [0, 0, d], Y(h), { uColor: gray(0.86) });
+    stage.draw([x, y, z + d / 2], X(w), Y(h), { uColor: gray(1) });
+    const bottom = FLOOR + h;
+    const tall = top - bottom;
+    stage.draw([x, bottom + tall / 2, z], X(panel), Y(tall), { uKind: GLASS, uSize: [panel, tall], uHover: hover });
   }
 
   // ---- Pictures arrive nearest first, the far wall right after the entrance
   const { signal: gone } = controller;
   (async () => {
-    stage
-      .words([{ text: "Art", font: '400 96px "Bodoni Moda"', scale: 4.9, x: 10, y: 520 }], 1000, 750)
-      .then((picture) => ((sign.picture = picture), loaded++));
+    introduction(stage).then((words) => ((sign.words = words), loaded++));
     const queue = [...pieces.slice(0, 5), pieces[pieces.length - 1], ...pieces.slice(5, -1)];
     const next = async () => {
       const piece = queue.shift();
       if (!piece || gone.aborted) return;
       piece.picture = await stage.load(piece.work.small);
       if (gone.aborted) return;
-      piece.words = await stage.words(titleLines(piece.work.title), 768, 384);
+      piece.words = await stage.words(labelLines(piece), 1024, 256);
       loaded++;
       return next();
     };
@@ -429,18 +473,46 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
   };
 }
 
-/** A title broken to the width of the glass beside a picture. */
-function titleLines(title) {
-  // Small lettering, enlarged: the font's small sizes have sturdier hairlines
-  const scale = 5.2;
-  const font = '500 15px "Bodoni Moda"';
+const INK = [0.13, 0.125, 0.12];
+const SANS = "Figtree, system-ui, sans-serif";
+
+/** A museum label: the title, broken to the width of the glass, and the facts. */
+function labelLines({ work, w, last }) {
+  const px = 1024 / (LABEL * (last ? 1.5 : 1));
+  const width = Math.max(w + MARGIN, 0.5) * px;
   const pen = document.createElement("canvas").getContext("2d");
-  pen.font = font;
-  const lines = [""];
-  for (const word of title.split(" ")) {
-    const line = `${lines[lines.length - 1]} ${word}`.trim();
-    if (pen.measureText(line).width * scale > 740 && lines[lines.length - 1]) lines.push(word);
-    else lines[lines.length - 1] = line;
+  const lines = [];
+  for (const [text, font, size] of [
+    [work.title, `600 40px ${SANS}`, 40],
+    [work.facts, `400 34px ${SANS}`, 34],
+  ]) {
+    pen.font = font;
+    let line = "";
+    for (const word of text.split(" ")) {
+      const longer = `${line} ${word}`.trim();
+      if (line && pen.measureText(longer).width > width) {
+        lines.push({ text: line, font, size });
+        line = word;
+      } else line = longer;
+    }
+    lines.push({ text: line, font, size });
   }
-  return lines.map((text, i) => ({ text, font, scale, y: 66 + i * 84 }));
+  let y = 0;
+  return lines.map(({ size, ...line }) => ({ ...line, y: (y += size * 1.25) - size * 0.2 }));
 }
+
+/** The text at the entrance. */
+const introduction = (stage) =>
+  stage.words(
+    [
+      { text: "Art", font: `600 50px ${SANS}`, x: 56, y: 120 },
+      ...["Digital paintings,", "original characters", "and album designs"].map((text, i) => ({
+        text,
+        font: `400 38px ${SANS}`,
+        x: 56,
+        y: 210 + i * 50,
+      })),
+    ],
+    620,
+    470,
+  );
