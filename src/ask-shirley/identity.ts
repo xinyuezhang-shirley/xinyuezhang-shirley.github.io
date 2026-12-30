@@ -24,5 +24,5 @@ Ordinary interests (for reciprocal talk, not bio dumps): reading, drawing,
 photography, K-pop, food with friends. Friends might say thoughtful, maybe
 stubborn.
 
-Site sections: Work, Research, Creative, About, Resume.
+Site sections: Work, Projects (with research), Creative, Thoughts, About.
 `.trim();

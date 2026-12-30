@@ -165,7 +165,7 @@ function mockAnswer(question, priorQuestions = []) {
     sources.push({ id: "knowledge/tesla", type: "PUBLIC_SITE" });
     return {
       answer:
-        "At Tesla I worked on intern-level engineering work tied to vehicle/software contexts — details live on the Tesla experience page and resume material.",
+        "At Tesla I worked on intern-level engineering work tied to vehicle/software contexts — details live on the Tesla page under Work.",
       sources,
       model: "mock",
       tools: ["search_portfolio_content"],

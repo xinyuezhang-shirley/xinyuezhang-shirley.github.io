@@ -34,16 +34,26 @@ const TOPIC_META: Record<
   string,
   { url: string; pageType: string; section: string; tags: string[] }
 > = {
-  echo: { url: "/work/echo", pageType: "project", section: "work", tags: ["project", "poetry"] },
-  nommi: { url: "/work/nommi", pageType: "project", section: "work", tags: ["project", "social"] },
-  muselab: {
-    url: "/work/muselab",
+  echo: {
+    url: "/projects/echo",
     pageType: "project",
-    section: "work",
+    section: "projects",
+    tags: ["project", "poetry"],
+  },
+  nommi: {
+    url: "/projects/nommi",
+    pageType: "project",
+    section: "projects",
+    tags: ["project", "social"],
+  },
+  muselab: {
+    url: "/projects/muselab",
+    pageType: "project",
+    section: "projects",
     tags: ["project", "poetry", "ai"],
   },
   differ: {
-    url: "/research/differ",
+    url: "/projects/differ",
     pageType: "research",
     section: "research",
     tags: ["research", "hci"],
@@ -61,7 +71,7 @@ const TOPIC_META: Record<
     tags: ["project", "data", "ml"],
   },
   research: {
-    url: "/research",
+    url: "/projects",
     pageType: "research",
     section: "research",
     tags: ["research"],
@@ -130,9 +140,7 @@ export function keywordSearchDocuments(
   if (!terms.length) return [];
 
   const visibility = opts?.visibility;
-  const docs = buildSiteDocumentIndex().filter(
-    (d) => !visibility || d.visibility === visibility,
-  );
+  const docs = buildSiteDocumentIndex().filter((d) => !visibility || d.visibility === visibility);
 
   return docs
     .map((doc) => {
