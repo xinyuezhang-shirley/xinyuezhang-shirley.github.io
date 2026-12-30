@@ -3,6 +3,8 @@
  * Layouts are grid/flex compositions; images keep native aspect ratios.
  */
 
+import type { fetchPublishedPhotoCollections } from "@/lib/studioApi";
+
 export type PrintRole = "hero" | "support" | "frame" | "sequence";
 
 export interface PhotoPrint {
@@ -560,24 +562,30 @@ export const photoCollections: PhotoCollectionData[] = [
   },
 ];
 
-/** Flat list for the fullscreen viewer. */
-export function getViewerPrints(): PhotoPrint[] {
-  const seen = new Set<string>();
-  const out: PhotoPrint[] = [];
-  for (const collection of photoCollections) {
-    for (const print of collection.prints) {
-      if (seen.has(print.src)) continue;
-      seen.add(print.src);
-      out.push({ ...print, caption: print.caption ?? collection.title });
-    }
-  }
-  return out;
-}
+type Published = Awaited<ReturnType<typeof fetchPublishedPhotoCollections>>["items"];
 
-export function findViewerIndex(src: string): number {
-  return getViewerPrints().findIndex((p) => p.src === src);
-}
-
-export function collectionForSrc(src: string): PhotoCollectionData | undefined {
-  return photoCollections.find((c) => c.prints.some((p) => p.src === src));
+/** Collections published from the owner studio that aren't in the list above. */
+export function publishedCollections(items: Published): PhotoCollectionData[] {
+  const known = new Set(photoCollections.map((collection) => collection.id));
+  return items
+    .filter((item) => item.slug && !known.has(item.slug) && !known.has(item.id))
+    .map((item) => ({
+      id: item.slug,
+      title: item.title,
+      rationale: item.description || "",
+      layout: "hero-sequence" as const,
+      prints: (item.photos || []).flatMap((photo, index) => {
+        const src = photo.optimized_url || photo.thumbnail_url;
+        if (!src) return [];
+        return [
+          {
+            id: photo.id || `${item.slug}-${index}`,
+            src,
+            alt: photo.caption || item.title,
+            caption: photo.caption || undefined,
+          },
+        ];
+      }),
+    }))
+    .filter((collection) => collection.prints.length > 0);
 }

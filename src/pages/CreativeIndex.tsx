@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { catalogue } from "@/work/art/catalogue";
+import { works } from "@/work/art/works";
 import { poems } from "@/content/creative";
 import { photoCollections } from "@/work/photography/collections";
 import { dreamsCatalog } from "@/work/dreams/loadCatalog";
@@ -10,18 +10,18 @@ const rooms = [
     to: "/creative/art",
     numeral: "I",
     title: "Art",
-    subtitle: "A quiet monograph",
+    subtitle: "A museum in five rooms",
     description:
-      "Digital paintings, original characters, and design studies arranged as plates rather than posts.",
-    meta: [`${catalogue.length} plates`, "2023 — 2026", "Digital painting"],
+      "Digital paintings, original characters and album designs, in a museum you walk through.",
+    meta: [`${works.length + 1} pictures`, "2023 — 2026", "Digital painting"],
   },
   {
     to: "/creative/photography",
     numeral: "II",
     title: "Photography",
-    subtitle: "Prints as studies",
+    subtitle: "Prints in and out of focus",
     description:
-      "Glass, coast, film, stage, stone, and faces — visual essays held with the patience of a contact sheet.",
+      "Beaches, concerts, dancers, film nights and Stanford buildings. Turn a print over to read its back.",
     meta: [
       `${photoCollections.length} collections`,
       "California · Shanghai · Chicago",
@@ -60,8 +60,7 @@ export default function CreativeIndex() {
             <em>One exhibition.</em>
           </h1>
           <p className="creative-foyer__deck">
-            Entered as chapters in a single gallery — not as separate portfolio
-            projects.
+            Entered as chapters in a single gallery — not as separate portfolio projects.
           </p>
         </header>
 
