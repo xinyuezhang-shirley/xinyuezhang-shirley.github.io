@@ -365,15 +365,15 @@ export function animateHall(root, { works, finale, onOpen, onClose }) {
     // The sign at the entrance
     const signAway = eye.z + 0.1;
     if (sign.picture && signAway > 0.2 && opened < 0) {
-      const w = narrow ? 1.15 : 1.1;
+      const w = narrow ? 1.15 : 1.5;
       // Against the left edge of the view when you arrive, whole
       const x = narrow ? -0.12 : -Math.min(2, lens * aspect * (START + 0.1) - 0.08 - w / 2);
-      const tall = narrow ? 2.65 : 2.05;
+      const tall = narrow ? 2.65 : 2.17; // the word hangs above the first pictures
       const stand = { x, middle: x, panel: w, z: -0.1 };
       const alpha = smooth(0.2, 1, signAway);
       block(stand, alpha);
       stage.draw([x, FLOOR + 0.17 + tall / 2, -0.1], X(w), Y(tall), { uKind: GLASS, uSize: [w, tall], uAlpha: alpha });
-      stage.draw([x, narrow ? 0.92 : 0.12, -0.1], X(w * 0.92), Y(w * 0.92 * 0.75), { uKind: PICTURE }, sign.picture);
+      stage.draw([x, narrow ? 0.92 : 0.62, -0.1], X(w * 0.92), Y(w * 0.92 * 0.75), { uKind: PICTURE }, sign.picture);
     }
   }
 

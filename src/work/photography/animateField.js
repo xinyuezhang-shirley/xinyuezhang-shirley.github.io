@@ -119,6 +119,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   let rested = 0;
   let card = null;
   let defocus = 0;
+  let dialed = 0; // the photo the ring points at: the open one, or the nearest in focus
   let hovered = -1;
   let drawn = "";
   let loaded = 0;
@@ -259,6 +260,8 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       }
     }
     defocus = approach(defocus, opened >= 0 && !closing ? 1 : 0, 4.5, dt);
+    const pointed = opened >= 0 && !closing ? opened + 0.01 : Math.max(0, moved - LAG);
+    dialed = reduced ? pointed : approach(dialed, pointed, 9, dt);
     hovered = pointer.inside && opened < 0 ? under(pointer.px, pointer.py) : -1;
     canvas.style.cursor = hovered >= 0 ? "pointer" : "";
     for (const photo of photos) {
@@ -268,7 +271,8 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       if (photo.picture === null && photo.away < FAR + 1) load(photo);
     }
 
-    const state = [moved, drift.x, drift.y, defocus, hovered, loaded, stage.width, stage.height, focused]
+    const state = [moved,
+      dialed, drift.x, drift.y, defocus, hovered, loaded, stage.width, stage.height, focused]
       .concat(photos.map((photo) => photo.here))
       .map((value) => value.toFixed(3))
       .join();
@@ -336,7 +340,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   const starts = series.map((entry) => entry.start);
   /** Which series is at the mark, with the way between two of them as a fraction. */
   const dial = () => {
-    const at = Math.max(0, moved - LAG);
+    const at = dialed;
     let k = 0;
     while (k < starts.length - 1 && starts[k + 1] <= at) k++;
     const next = starts[k + 1] ?? photos.length;
