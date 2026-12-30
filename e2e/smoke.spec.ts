@@ -212,7 +212,9 @@ test.describe("site smoke", () => {
     expect(await strap.evaluate((node) => node.getBoundingClientRect().top)).toBeLessThanOrEqual(0);
   });
 
-  test("work folder reads top to bottom on a phone", async ({ page }, testInfo) => {
+  test("the mobile badge swings and jobs turn on a centered horizontal spine", async ({
+    page,
+  }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "phones only");
     await stubSessionApi(page);
     await page.goto("/work");
@@ -223,11 +225,69 @@ test.describe("site smoke", () => {
       "PwC",
       "Tesla",
     ]);
+    await expect(page.locator(".wf-phone .wf-tab")).toHaveCount(0);
+    const badge = page.locator(".wf-badge");
+    const position = await badge.boundingBox();
+    await page.mouse.move(position!.x + position!.width / 2, position!.y + position!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(position!.x + position!.width, position!.y + position!.height / 2);
+    await expect.poll(async () => (await badge.boundingBox())!.x).toBeGreaterThan(position!.x + 18);
+    await page.mouse.up();
+    const book = page.locator(".wf-binder");
+    await book.evaluate((node) => node.scrollIntoView({ behavior: "instant", block: "center" }));
+    const [top, bottom] = await page.locator("#job-ironclad .wf-sheet").evaluateAll((sheets) =>
+      sheets.map((sheet) => {
+        const rect = sheet.getBoundingClientRect();
+        return { width: rect.width, offset: rect.left - (innerWidth - rect.right) };
+      }),
+    );
+    expect(Math.abs(top.offset)).toBeLessThan(2);
+    expect(top.width).toBe(bottom.width);
+    await page.evaluate(() => window.scrollBy({ top: innerHeight, behavior: "instant" }));
+    await expect(page.locator("#job-ironclad-intern .wf-company")).toBeVisible();
+    await page.goto("/work#pwc");
     await page.getByRole("button", { name: "How did it answer?" }).click();
     await expect(page.locator(".wf-card")).toContainText("supervisor, retrieval");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
+  });
+
+  test("short phones keep the rings fixed and the job title in view", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "phones only");
+    await stubSessionApi(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/work#ironclad-intern");
+    await page.evaluate(() => document.fonts.ready);
+    const heading = page.locator("#job-ironclad-intern .wf-company");
+    const rings = page.locator(".wf-bind");
+    await expect(heading).toBeInViewport({ ratio: 0.99 });
+    const spine = (await rings.boundingBox())!.y;
+    await page.evaluate(() => window.scrollBy({ top: 190, behavior: "instant" }));
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    await expect(heading).toBeInViewport({ ratio: 0.99 });
+    expect((await rings.boundingBox())!.y).toBeCloseTo(spine, 0);
+    const book = page.locator(".wf-binder");
+    const original = await book.boundingBox();
+    const titleTop = (await heading.boundingBox())!.y;
+    for (const [delta, job] of [
+      [320, "vortexnet"],
+      [-150, "ironclad-intern"],
+    ] as const) {
+      await page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), delta);
+      const spread = page.locator(`#job-${job}`);
+      await expect(spread.locator(".wf-company")).toBeVisible();
+      await expect(page.locator(".wf-sheet:visible")).toHaveCount(2);
+      await expect(spread.locator(".wf-sheet--words")).toHaveCSS("transform", "none");
+      await expect(spread.locator(".wf-sheet--things")).toHaveCSS("transform", "none");
+      expect((await spread.locator(".wf-company").boundingBox())!.y).toBeCloseTo(titleTop, 0);
+      expect((await rings.boundingBox())!.y).toBeCloseTo(spine, 0);
+      expect(await book.boundingBox()).toEqual(original);
+    }
   });
 
   test("a picture in the art hall opens with its words and steps back", async ({ page }) => {

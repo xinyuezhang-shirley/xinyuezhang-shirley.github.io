@@ -938,59 +938,114 @@
 .wf-phone {
   --scale: 0.55;
   --unit: 1;
-  overflow: hidden;
+  overflow: clip;
   padding-bottom: 24px;
 
   .wf-loose,
-  .wf-wheel {
+  .wf-wheel,
+  .wf-badge {
     touch-action: pan-y;
   }
 }
 .wf-lying {
   position: relative;
-  height: 128vw;
+  width: min(100%, 540px);
+  aspect-ratio: 390 / 426;
+  margin: auto;
+}
+.wf-phone-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--unit)) translate(-72px, -24px) scale(0.28);
+}
+.wf-phone-cover > div:first-child {
+  transform: translate(85px, 40px) scale(0.85);
+  transform-origin: 0 0;
+}
+.wf-phone-cover .wf-work-title {
+  left: 530px;
+}
+.wf-lying .wf-anchor {
+  left: 24% !important;
+  top: 5% !important;
+  transform: translate(-50%, -65%) scale(var(--unit));
+}
+.wf-swing {
+  position: absolute;
+  width: 210px;
+  height: 500px;
+  top: 5%;
+  left: 24%;
+  margin-left: -105px;
+  transform-origin: 50% 0;
+  scale: calc(0.55 * var(--unit));
+  pointer-events: none;
 
-  /* The closed folder, badge and lanyard share one 390-wide drawing. */
-  > * {
-    zoom: var(--unit);
+  .wf-badge {
+    top: 184px;
+    left: 0;
+    pointer-events: auto;
+    cursor: grab;
   }
-  > div {
-    position: absolute;
-    inset: 0;
-    transform: translate(-108px, -48px) scale(0.36);
-    transform-origin: 0 0;
+  .wf-badge:active {
+    cursor: grabbing;
   }
-  > .wf-badge {
-    left: 34px;
-    top: 130px;
-    width: 126px;
-    height: 184px;
-    transform: rotate(-6deg);
-  }
+}
+.wf-phone-view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 12px 0 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overflow: clip;
 }
 .wf-binder {
   position: relative;
-  margin: 0 44px 56px 16px;
-  padding: 9px;
+  height: min(100%, 1120px);
+  width: min(94%, 560px);
+  padding: 8px;
   border-radius: 10px;
-  scroll-margin-top: 20px;
   background: #c4c6c8 url("/media/work-folder/s-C2.webp") 0 0 / 900px auto;
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.75);
-
-  > .wf-tab {
-    right: -32px;
-    top: 26px;
-    width: 32px;
-    height: 122px;
-    color: #000;
-  }
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(min-content, 1fr) 10px minmax(0, 1fr);
+}
+.wf-spread {
+  display: contents;
 }
 .wf-sheet {
   position: relative;
+  grid-column: 1;
   box-shadow: 0 2px 7px rgb(0 0 0 / 0.5);
+  backface-visibility: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    background: linear-gradient(to bottom, #0006, #0001);
+    opacity: var(--shade, 0);
+  }
 }
 .wf-sheet--words {
-  padding: 26px 20px 44px;
+  grid-row: 1;
+  transform-origin: center calc(100% + 5px);
+  padding: clamp(10px, 5svh - 23px, 20px) clamp(14px, 4.6vw, 26px) 24px;
+  max-height: 58svh;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+
+  > :not(.wf-work) {
+    flex-shrink: 0;
+  }
 
   .wf-company,
   .wf-label,
@@ -1000,75 +1055,100 @@
   }
   .wf-company {
     width: max-content;
-    /* The longest name, VortexNet, just fits */
-    font-size: min(132px, calc((100vw - 118px) / 3.75));
+    font-size: clamp(36px, min(13vw, 6svh), 78px);
+    line-height: 1.1;
+    margin-bottom: -0.1em;
+    opacity: var(--title-opacity, 1);
   }
   .wf-label {
     position: relative;
     left: 0 !important;
     top: 0 !important;
     margin-top: 6px;
-    height: 32px;
-    font-size: 15px;
-    line-height: 32px;
+    height: 24px;
+    font-size: 14px;
+    line-height: 24px;
   }
   .wf-label--small {
     left: 18px !important;
-    margin-top: -3px;
-    height: 29px;
-    font-size: 14px;
-    line-height: 29px;
+    margin-top: -2px;
+    height: 21px;
+    font-size: 13px;
+    line-height: 21px;
   }
   .wf-work {
     width: auto;
-    max-width: 34em;
-    margin-top: 44px;
+    overflow-y: auto;
+    padding-bottom: 5px;
+    margin-top: clamp(8px, 4svh - 18px, 16px);
   }
   .wf-lead {
-    font-size: 25px;
+    font-size: clamp(19px, 5.2vw, 25px);
+  }
+  .wf-detail {
+    margin-top: 10px;
+    font-size: clamp(14px, 3.6vw, 16px);
+    line-height: 1.32;
+  }
+  .wf-questions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    margin-top: 6px;
   }
   .wf-questions button {
-    height: 44px;
-    line-height: 44px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 14px;
   }
   .wf-work a {
-    padding: 10px 0;
-    margin-top: 10px;
+    padding: 6px 0;
+    margin-top: 4px;
+    font-size: 15px;
   }
   .wf-tbd {
     position: relative;
     left: 0 !important;
     top: 0 !important;
-    margin: 40px 0 20px 52px;
+    margin: 34px auto 0;
   }
 }
 .wf-bind {
   position: relative;
-  z-index: 2;
+  grid-area: 2 / 1;
+  z-index: 4;
   display: flex;
   justify-content: space-around;
   height: 10px;
 
   img {
-    width: 58px;
-    height: 15px;
+    width: 52px;
+    height: 14px;
     margin-top: -2px;
     transform: rotate(90deg);
     filter: drop-shadow(-2px 1px 2px rgb(0 0 0 / 0.6));
   }
 }
 .wf-sheet--things {
-  aspect-ratio: 566 / 710;
+  grid-row: 3;
+  transform-origin: center -5px;
   overflow: hidden;
+  min-height: 0;
 
   > div {
     position: absolute;
-    left: 0;
-    top: 0;
+    left: 50%;
+    top: 50%;
     width: 1440px;
     height: 900px;
     transform-origin: 0 0;
-    transform: scale(var(--scale)) translate(-738px, -106px);
+    transform: scale(var(--scale)) translate(-1021px, -461px);
+  }
+  .wf-wheel,
+  .wf-disc-light,
+  .wf-disc-shadow,
+  .wf-caliper {
+    translate: -34px;
   }
   .wf-ledger {
     left: 785px;
@@ -1093,6 +1173,90 @@
   }
   .wf-card p:first-child {
     font-size: 19px;
+  }
+}
+
+@media (max-height: 815px) {
+  .wf-sheet--words {
+    padding-inline: 14px;
+
+    .wf-label {
+      height: 21px;
+      line-height: 21px;
+      font-size: 13px;
+      margin-top: 3px;
+    }
+    .wf-label--small {
+      height: 19px;
+      line-height: 19px;
+      font-size: 12px;
+      margin-top: -2px;
+    }
+    .wf-lead {
+      font-size: clamp(16px, 2.55svh, 18px);
+    }
+    .wf-detail {
+      font-size: clamp(13px, 1.9svh, 14px);
+      line-height: 1.23;
+      margin-top: 7px;
+    }
+    .wf-questions {
+      column-gap: 10px;
+      margin-top: 4px;
+    }
+    .wf-questions button {
+      font-size: 13px;
+      line-height: 29px;
+      height: 29px;
+    }
+    .wf-work a {
+      font-size: 14px;
+      padding: 3px 0;
+    }
+    .wf-tbd {
+      zoom: 0.74;
+      margin-top: 23px;
+    }
+  }
+}
+
+@media (max-height: 660px) {
+  .wf-sheet--words {
+    padding: 8px 12px 22px;
+
+    .wf-company {
+      font-size: 32px;
+    }
+    .wf-label {
+      font-size: 12px;
+      padding-inline: 7px;
+    }
+    .wf-label--small {
+      position: absolute;
+      left: auto !important;
+      right: 10px;
+      top: 16px !important;
+      font-size: 11px;
+    }
+    .wf-detail {
+      line-height: 1.18;
+      margin-top: 5px;
+    }
+    .wf-work a {
+      font-size: 13px;
+      padding-block: 2px;
+      margin-top: 2px;
+    }
+    .wf-tbd {
+      zoom: 0.65;
+      margin-top: min(23px, 3svh);
+    }
+  }
+}
+
+@media (max-height: 430px) {
+  .wf-sheet--words .wf-tbd {
+    zoom: 0.42;
   }
 }
 
