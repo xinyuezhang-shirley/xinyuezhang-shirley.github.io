@@ -21,6 +21,7 @@ Shirley chose the movement (2026-12-29): Codrops' Depth Scroll Effects 10 for ar
 ## Rules
 
 - After adding or changing a picture, run `python3 scripts/creative-pictures.py`.
+- Before adding a photo to `public/photography`, run `python3 scripts/strip-photo-location.py`. It takes the location out of the file and changes nothing else.
 - Web copies carry no metadata. Never print a location, and never invent a date or an exposure: a file without them gets none.
 - Pictures are never cropped.
 - Shirley on art (2026-12-29): group by feeling, not category; pictures at different heights, some from above and some on the ground; varied sizes, none too small; small words; nothing tilted or turned; scrolling down goes forward.
