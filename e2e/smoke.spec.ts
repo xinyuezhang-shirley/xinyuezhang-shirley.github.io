@@ -135,6 +135,38 @@ test.describe("site smoke", () => {
     }
   });
 
+  test("turning pages are pictured exactly where they come to rest", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "wide screens flip pages");
+    await stubSessionApi(page);
+    await page.goto("/work");
+    // A picture taken a few pixels off makes the page jump onto the rings when it lands.
+    const edges = await page.evaluate(async () => {
+      const edge = async (name: string, side: "first" | "last") => {
+        const image = new Image();
+        image.src = `/media/work-folder/${name}.webp`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [720, 880];
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0, 720, 880);
+        const row = [...context.getImageData(0, 400, 720, 1).data].filter((_, i) => i % 4 === 3);
+        const solid = (alpha: number) => alpha > 200;
+        return side === "first" ? row.findIndex(solid) : row.findLastIndex(solid) + 1;
+      };
+      const page = (selector: string) =>
+        document.querySelector<HTMLElement>(`${selector} .wf-page`)!;
+      const left = page("[data-left]");
+      return {
+        right: await Promise.all([1, 2, 3].map((job) => edge(`turn-right-${job}`, "first"))),
+        left: await Promise.all([1, 2, 3, 4].map((job) => edge(`turn-left-${job}`, "last"))),
+        restRight: page("[data-right='1']").offsetLeft - 720,
+        restLeft: left.offsetLeft + left.offsetWidth,
+      };
+    });
+    for (const x of edges.right) expect(Math.abs(x - edges.restRight)).toBeLessThanOrEqual(2);
+    for (const x of edges.left) expect(Math.abs(x - edges.restLeft)).toBeLessThanOrEqual(2);
+  });
+
   test("work folder opens, flips to a job and comes back to it", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "wide screens flip pages");
     const errors = await attachConsoleGuard(page);
