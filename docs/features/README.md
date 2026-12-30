@@ -7,5 +7,6 @@ Short, durable feature requirements that are not full ADRs and not ephemeral UI 
 | `visitor-thoughts-foyer.md` | Visitor papers + moderation               |
 | `analytics-digest.md`       | Digest email + observations               |
 | `connectors.md`             | Owner read-only connectors (default-deny) |
+| `work-folder.md`            | The Work page folder and how to edit it   |
 
 Prefer updating an existing note over creating near-duplicates.

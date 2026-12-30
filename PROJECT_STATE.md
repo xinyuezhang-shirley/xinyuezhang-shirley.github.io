@@ -30,6 +30,7 @@ Ask Shirley is the shared intelligence layer behind:
 - **Home:** Aftercurrent links five projects along a scroll route. Shared terms highlight related stops in place, without popup previews. Rooted has an illustrative decision page. The previous published site is preserved on `archive/site-2026-12-28`. Its shapes extend to the screen edges; project type grows at most 20%.
 - **Header/footer:** one `Nav` and `Footer` for every page (`src/components/layout`). Positions follow the home page and are held by `site-chrome.css`; a page theme changes only the look. The name at upper left is identical everywhere. Visitor `/ask` stays immersive, without either.
 
+- **Work:** a folder on a desk that opens and flips through five jobs on scroll, with a hanging badge (`src/work/folder`). Words live in `jobs.ts`; after editing them rerun `scripts/work-page-turns.mjs`. Ironclad Software Engineer II is reserved as TBD. The old catalogue list is gone, so MuseLab is reachable only by its URL and Ask Shirley. See `docs/features/work-folder.md`.
 - **NU Solar:** retired at Shirley's request (2026-12-28). `/work/systems-signals` redirects to `/work`; the old page is preserved on `archive/site-2026-12-28`.
 - **SPA:** Vite/React/TS. GitHub Pages root `index.html` is a published shell; **build entry is `index.vite.html`** via `node scripts/build.mjs` (`npm run build`).
 - **Worker:** `workers/portfolio-view-counter` — views, analytics, owner auth, Ask Shirley agent runtime, thoughts/writing, visitor thoughts moderation, connectors (disabled), device header logging.

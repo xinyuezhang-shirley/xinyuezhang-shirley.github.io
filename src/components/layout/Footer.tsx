@@ -16,7 +16,7 @@ export function Footer({
   theme = "paper",
   children,
 }: {
-  theme?: "cover" | "paper";
+  theme?: "cover" | "paper" | "folder";
   children?: ReactNode;
 }) {
   return (
