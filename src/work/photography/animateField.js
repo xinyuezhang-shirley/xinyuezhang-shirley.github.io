@@ -4,7 +4,8 @@ import { approach, clamp, createStage, ease, mix, run, smooth } from "@/work/dep
  * The field. Units: the height of the window is 1. Photo n hangs n steps deep; scrolling
  * brings everything closer. Whatever is near the focal plane is sharp, the rest is out of
  * focus. Opening a photo pulls focus to it: it comes out of the field as a real print
- * (an element), and turns over.
+ * (an element), and turns over. Behind it all is one photograph's texture, the wet glass from
+ * "Portal"; only its color changes, slowly, from one series to the next.
  */
 const STEP = 0.115; // depth between one photo and the next
 const AHEAD = 34; // photos in view
@@ -13,6 +14,7 @@ const FOCUS = [0.6, 1.55]; // the sharp band, from the camera
 const LENS = 0.9; // the distance at which something is drawn at its own size
 const SIZE = 0.36; // the side of a square with a photo's area, at that distance
 const BLUR = 0.1;
+const BORDER = 0.035; // the white edge of a print, for a square one of side 1
 const PER_PHOTO = 120; // px of scrolling
 const FIRST = 1.3; // how far away the first photo starts
 const REACH = 1.05; // how far away a photo is when you scroll to it
@@ -28,22 +30,43 @@ in vec2 at;
 uniform sampler2D uPicture;
 uniform vec2 uRadius;
 uniform float uBias, uAlpha, uLight;
+uniform int uKind;
+uniform vec2 uBorder;
+uniform vec3 uTint;
 out vec4 color;
 const vec3 TAPS[17] = vec3[17](${disc.map((tap) => `vec3(${tap.map((n) => n.toFixed(5)).join()})`).join()});
 float inside(vec2 q, vec2 f) {
   vec2 e = smoothstep(-f, f, q) * smoothstep(-f, f, 1. - q);
   return e.x * e.y;
 }
+vec4 print(vec2 q, float bias) {
+  vec2 p = (q - uBorder) / (1. - 2. * uBorder);
+  vec2 edge = step(vec2(0.), p) * step(p, vec2(1.));
+  vec4 paper = vec4(.95, .94, .915, 1.);
+  return uBorder.x > 0. && edge.x * edge.y < .5 ? paper : texture(uPicture, clamp(p, 0., 1.), bias);
+}
 void main() {
+  if (uKind == 1) {
+    // The texture behind everything, darker towards the edges of the view
+    float gray = texture(uPicture, (at - .5) * uRadius + .5 + uBorder).r;
+    vec2 v = at - .5;
+    color = vec4(uTint * pow(gray, 1.15) * (1. - .9 * dot(v, v)) * uLight, 1.);
+    return;
+  }
+  if (uKind == 2) {
+    vec2 q = smoothstep(vec2(0.), uRadius, at) * smoothstep(vec2(0.), uRadius, 1. - at);
+    color = vec4(0., 0., 0., q.x * q.y * uAlpha);
+    return;
+  }
   vec2 p = (at - .5) * (1. + 2. * uRadius) + .5;
   vec2 f = max(uRadius * .5, vec2(.0005));
   vec4 sum = vec4(0.);
   float all = 0.;
-  if (uRadius.x < .0005) color = texture(uPicture, p) * inside(p, f);
+  if (uRadius.x < .0005) color = print(p, 0.) * inside(p, f);
   else {
     for (int i = 0; i < 17; i++) {
       vec2 q = p + uRadius * TAPS[i].xy;
-      sum += texture(uPicture, clamp(q, 0., 1.), uBias) * inside(q, f) * TAPS[i].z;
+      sum += print(q, uBias) * inside(q, f) * TAPS[i].z;
       all += TAPS[i].z;
     }
     color = sum / all;
@@ -84,6 +107,9 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     return { print, index, w: SIZE * Math.sqrt(ratio), h: SIZE / Math.sqrt(ratio), picture: null, here: 0, x: 0, y: 0, away: 9, blur: 0 };
   });
   const title = { picture: null };
+  const glass = { picture: null };
+  const tints = series.map(({ tint }) => [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255));
+  const tint = [...tints[0]];
 
   let aspect = 1;
   const travel = () => photos.length - 1 + (FIRST - 0.8) / STEP;
@@ -98,8 +124,9 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     const scale = tall ? Math.max(0.62, aspect * 1.35) : 1;
     for (const photo of photos) {
       const ratio = photo.print.width / photo.print.height;
-      photo.w = SIZE * scale * Math.sqrt(ratio);
-      photo.h = (SIZE * scale) / Math.sqrt(ratio);
+      photo.w = SIZE * scale * (Math.sqrt(ratio) + 2 * BORDER);
+      photo.h = SIZE * scale * (1 / Math.sqrt(ratio) + 2 * BORDER);
+      photo.border = [(SIZE * scale * BORDER) / photo.w, (SIZE * scale * BORDER) / photo.h];
       const [x, y] = scatter(photo.index, columns, rows);
       photo.x = x * aspect * 0.78;
       photo.y = y * 0.6 + 0.03;
@@ -132,9 +159,10 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   };
   const handSize = ({ width, height }) => {
     const roomX = stage.width * (aspect < 0.9 ? 0.88 : 0.72);
-    const roomY = stage.height * (aspect < 0.9 ? 0.62 : stage.width > 1000 ? 0.74 : 0.6);
+    const roomY = stage.height * (aspect < 0.9 ? 0.62 : stage.width > 1000 ? 0.7 : 0.6);
     const scale = Math.min(roomX / width, roomY / height, Math.max(1.5, 420 / width));
-    return [Math.round(width * scale), Math.round(height * scale)];
+    const border = Math.round(Math.sqrt(width * height) * scale * BORDER);
+    return [Math.round(width * scale) + 2 * border, Math.round(height * scale) + 2 * border, border];
   };
 
   function open(index, element) {
@@ -145,7 +173,8 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     flight = reduced ? 1 : 0;
     side = turned = reduced ? 1 : 0;
     rested = 0;
-    const [w, h] = handSize(photos[index].print);
+    const [w, h, border] = handSize(photos[index].print);
+    card.style.setProperty("--border", `${border}px`);
     card.style.width = `${w}px`;
     card.style.height = `${h}px`;
     // Coming from another print, or from the list: bring its place in the field into focus
@@ -183,7 +212,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     const angle = turned * 180 + (1 - t) * Math.sin(t * Math.PI) * 30;
     const lean = pointer.inside && !reduced ? t * (1 - lift) : 0;
     card.style.transform =
-      `translate(-50%, -50%) translate(${mix(start.x, 0, t)}px, ${mix(start.y, -stage.height * (aspect < 0.9 ? 0.03 : stage.width > 1000 ? 0.02 : 0.08), t)}px) ` +
+      `translate(-50%, -50%) translate(${mix(start.x, 0, t)}px, ${mix(start.y, -stage.height * (aspect < 0.9 ? 0.03 : stage.width > 1000 ? 0.05 : 0.08), t)}px) ` +
       `scale(${scale * (1 + lift * 0.05)}) rotateX(${-pointer.y * 3 * lean}deg) rotateY(${angle + pointer.x * 4 * lean}deg)`;
     card.style.filter = t < 0.6 && photo.blur > 0.001 ? `blur(${photo.blur * card.offsetWidth * (1 - t / 0.6)}px)` : "";
     card.style.setProperty("--gleam", lift.toFixed(3));
@@ -271,6 +300,11 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       if (photo.picture === null && photo.away < FAR + 1) load(photo);
     }
 
+    const at = dial();
+    const k = Math.floor(at);
+    const next = tints[Math.min(tints.length - 1, k + 1)];
+    for (let i = 0; i < 3; i++) tint[i] = mix(tints[Math.min(k, tints.length - 1)][i], next[i], smooth(0.35, 1, at - k));
+
     const state = [moved,
       dialed, drift.x, drift.y, defocus, hovered, loaded, stage.width, stage.height, focused]
       .concat(photos.map((photo) => photo.here))
@@ -303,17 +337,41 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       uTurn: [1, 0],
       uLens: [across, 2 * LENS],
     });
+    if (glass.picture) {
+      // It fills the view, and comes a little closer over the length of the page
+      const zoom = 1.12 - 0.3 * (moved / travel());
+      const wide = 1070 / 950;
+      const fit = aspect > wide ? [1, wide / aspect] : [aspect / wide, 1];
+      stage.draw([0, 0, -LENS], [aspect, 0, 0], [0, 1, 0], {
+        uKind: 1,
+        uRadius: [fit[0] * zoom * 0.88, fit[1] * zoom * 0.88],
+        uBorder: [-drift.x / stage.width / 6, drift.y / stage.height / 6],
+        uTint: tint,
+        uLight: mix(1, 0.45, defocus),
+      }, glass.picture);
+    }
     const drawAt = (item, picture, alpha, light) => {
       const soft = Math.min(0.14, item.blur + defocus * 0.05);
       const radius = [(soft * SIZE) / item.w, (soft * SIZE) / item.h];
       const px = (soft * SIZE * LENS * stage.height) / item.away;
       // The field sways against the pointer by the same number of pixels at every depth
       const sway = item.away / (LENS * stage.height);
+      if (item.border) {
+        // Its shadow on the glass, softer the further out of focus
+        const wide = 0.05 + soft * SIZE;
+        const size = [item.w + 2 * wide, item.h + 2 * wide];
+        stage.draw(
+          [item.x + drift.x * sway, item.y - drift.y * sway - 0.02, -item.away],
+          [size[0], 0, 0],
+          [0, size[1], 0],
+          { uKind: 2, uRadius: [(2 * wide) / size[0], (2 * wide) / size[1]], uAlpha: alpha * 0.5 },
+        );
+      }
       stage.draw(
         [item.x + drift.x * sway, item.y - drift.y * sway, -item.away],
         [item.w * (1 + 2 * radius[0]), 0, 0],
         [0, item.h * (1 + 2 * radius[1]), 0],
-        { uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
+        { uKind: 0, uBorder: item.border ?? [0, 0], uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
         picture,
       );
     };
@@ -328,15 +386,15 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     // The title hangs in the field too, and passes you like everything else
     const away = 0.95 - moved * STEP * 0.55;
     if (title.picture && away > 0.15) {
-      const w = Math.min(1.25, aspect * 0.86);
+      const w = Math.min(0.8, aspect * 0.8);
       const soft = 1 - smooth(0.2, 0.75, away);
-      drawAt({ x: 0, y: 0, w, h: w / 5, away, blur: soft * 0.07 }, title.picture, smooth(0.15, 0.5, away), 1 - defocus * 0.7);
+      drawAt({ x: 0, y: 0, w, h: w * 0.2, away, blur: soft * 0.07 }, title.picture, smooth(0.15, 0.5, away), 1 - defocus * 0.7);
     }
   }
 
-  // ---- The focus ring: the names of the series engraved on a barrel that turns as you scroll
+  // ---- The film edge: the names of the series along the foot of the view, sliding as you scroll
   const pen = ring.getContext("2d");
-  const APART = 0.5; // radians between two names
+  const APART = 150; // px between two names
   const starts = series.map((entry) => entry.start);
   /** Which series is at the mark, with the way between two of them as a fraction. */
   const dial = () => {
@@ -346,7 +404,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     const next = starts[k + 1] ?? photos.length;
     return k + clamp((at - starts[k]) / (next - starts[k]));
   };
-  const engraved = document.fonts.load('600 15px "Figtree"').catch(() => {});
+  const engraved = document.fonts.load('16px "Cutive Mono"').catch(() => {});
   engraved.then(() => (drawn = ""));
   function engrave() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -359,56 +417,26 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, height);
     const middle = width / 2;
-    const body = pen.createLinearGradient(0, 0, width, 0);
-    for (const [stop, tone] of [[0, 4], [0.18, 24], [0.42, 46], [0.55, 38], [0.82, 20], [1, 3]])
-      body.addColorStop(stop, `rgb(${tone} ${tone} ${tone + 1})`);
-    pen.fillStyle = body;
-    pen.beginPath();
-    pen.roundRect(0, 14, width, height - 14, [5, 5, 0, 0]);
-    pen.fill();
+    pen.fillStyle = "#0b0705";
+    pen.fillRect(0, 0, width, height);
     const position = dial();
-    const round = (angle) => [middle + Math.sin(angle) * middle, Math.cos(angle)];
-    // Rubber grip
-    const rib = 0.052;
-    const shift = (position * APART) % rib;
-    for (let a = -1.56 - shift; a < 1.56; a += rib) {
-      const [x, facing] = round(a);
-      if (facing <= 0) continue;
-      pen.fillStyle = `rgb(0 0 0 / ${0.75 * facing + 0.2})`;
-      pen.fillRect(x, 58, Math.max(0.6, rib * 0.42 * middle * facing), height - 58);
-    }
-    pen.fillStyle = "rgb(0 0 0 / .8)";
-    pen.fillRect(0, 55, width, 1.5);
-    pen.fillStyle = "rgb(255 255 255 / .09)";
-    pen.fillRect(4, 14, width - 8, 1);
-    // Names and the marks between them
     pen.textAlign = "center";
-    pen.font = '600 14px "Figtree", sans-serif';
+    pen.font = '16px "Cutive Mono", monospace';
+    pen.lineWidth = 0.4;
     series.forEach(({ name }, k) => {
-      for (let mark = 0; mark < 5; mark++) {
-        const [x, facing] = round((k + mark / 5 - position) * APART);
-        if (Math.abs((k + mark / 5 - position) * APART) > 1.5) continue;
-        const near = clamp(1 - Math.abs(k - position) * 1.4);
-        pen.globalAlpha = facing * facing;
-        pen.fillStyle = "#e9e7e2";
-        pen.fillRect(x - facing / 2, 16, Math.max(0.5, facing), mark ? 4 : 7);
-        if (mark) continue;
-        pen.save();
-        pen.translate(x, 43);
-        pen.scale(facing, 1);
-        pen.fillStyle = near > 0.4 ? "#ff8a3c" : "#e9e7e2";
-        pen.fillText(name, 0, 0);
-        pen.restore();
-      }
+      const x = middle + (k - position) * APART;
+      const near = clamp(1.4 - Math.abs(k - position) * 1.4);
+      pen.globalAlpha = 0.6 + 0.4 * near;
+      pen.fillStyle = pen.strokeStyle = near > 0.4 ? "#ffb06a" : "#d98a4c";
+      pen.fillText(name.toUpperCase(), x, 27);
+      pen.strokeText(name.toUpperCase(), x, 27);
+      // Frame marks between the names
+      pen.globalAlpha = 0.5;
+      for (let mark = 1; mark < 4; mark++) pen.fillRect(x + (mark / 4) * APART - 0.5, height - 6, 1, 6);
     });
-    // The index mark
     pen.globalAlpha = 1;
-    pen.fillStyle = "#ff8a3c";
-    pen.beginPath();
-    pen.moveTo(middle - 5, 2);
-    pen.lineTo(middle + 5, 2);
-    pen.lineTo(middle, 11);
-    pen.fill();
+    pen.fillStyle = "#ffb06a";
+    pen.fillRect(middle - 1, 0, 2, 9);
     ring.setAttribute("aria-valuenow", String(Math.min(series.length, Math.floor(position + 0.001) + 1)));
     ring.setAttribute("aria-valuetext", series[Math.min(series.length - 1, Math.floor(position + 0.001))].name);
   }
@@ -431,7 +459,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       if (Math.abs(by) > 4) grip.dragged = true;
       const perName = (photos.length / series.length) * PER_PHOTO;
       if (grip.dragged)
-        scrollTo({ top: clamp(grip.scroll - (by / (ring.clientWidth / 2) / APART) * perName, scrollTop(), scrollTop() + travel() * PER_PHOTO), behavior: "instant" });
+        scrollTo({ top: clamp(grip.scroll - (by / APART) * perName, scrollTop(), scrollTop() + travel() * PER_PHOTO), behavior: "instant" });
     },
     { signal },
   );
@@ -440,8 +468,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     (event) => {
       if (grip && !grip.dragged) {
         const box = ring.getBoundingClientRect();
-        const angle = Math.asin(clamp(((event.clientX - box.left) / box.width) * 2 - 1, -1, 1));
-        goTo(Math.round(dial() + angle / APART));
+        goTo(Math.round(dial() + (event.clientX - box.left - box.width / 2) / APART));
       }
       grip = null;
     },
@@ -460,8 +487,9 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   );
 
   stage
-    .words([{ text: "Photography", font: '600 178px "Figtree"', x: 0, y: 160 }], 1040, 208)
+    .words([{ text: "Photography", font: '154px "Cutive Mono"', x: 5, y: 145 }], 1040, 208)
     .then((picture) => ((title.picture = picture), loaded++));
+  stage.load("/media/creative/photo/wet-glass.webp").then((picture) => ((glass.picture = picture), loaded++));
   let onLost = null;
   canvas.addEventListener("webglcontextlost", () => !signal.aborted && onLost?.(), { signal });
 

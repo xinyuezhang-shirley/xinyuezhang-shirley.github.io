@@ -73,4 +73,7 @@ if __name__ == "__main__":
         for kind, name, out in pool.map(convert, jobs):
             found[kind][name] = out
     (ROOT / "src/content/pictures.json").write_text(json.dumps(found, indent=2) + "\n")
+    # The texture behind the photography page: the wet glass beside the hand in "Portal"
+    glass = ImageOps.exif_transpose(Image.open(ROOT / "public/photography/Zhang_Portal.jpg")).convert("L")
+    glass.crop((1330, 60, 2400, 1010)).save(OUT / "photo/wet-glass.webp", quality=72, method=6)
     print(len(found["art"]), "artworks,", len(found["photo"]), "photographs", file=sys.stderr)

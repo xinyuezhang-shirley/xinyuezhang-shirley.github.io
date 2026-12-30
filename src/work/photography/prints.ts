@@ -12,6 +12,8 @@ export interface Print {
   /** Written on the back */
   note: string;
   series: string;
+  /** The color behind the series */
+  tint: string;
   /** Its place in the series, "2/6" */
   count: string;
   /** Date and exposure, from the file itself; missing when the file has none */
@@ -20,7 +22,23 @@ export interface Print {
   height: number;
 }
 
-/** Names engraved on the lens, by collection id. */
+/** The color of the wet glass behind each series. Neighbors stay close, so the change is slow. */
+const tints: Record<string, string> = {
+  "through-glass": "#a3abb0",
+  "salt-light": "#c79c84",
+  "one-roll": "#b98a8c",
+  "shore-light": "#7596b8",
+  "close-looking": "#8d9e8a",
+  "lantern-night": "#b0704f",
+  raye: "#9d5f8c",
+  "bodies-keep-time": "#8a8a96",
+  suspended: "#5f94b5",
+  "city-lines": "#a98c62",
+  stanford: "#c08f58",
+  facing: "#a37f86",
+};
+
+/** Names on the film edge, by collection id. */
 const seriesNames: Record<string, string> = {
   "through-glass": "Glass",
   "salt-light": "Beach",
@@ -133,6 +151,7 @@ export function printsFrom(collections: PhotoCollectionData[]): Print[] {
         alt: print.alt,
         note: notes[print.id] ?? print.caption ?? "",
         series: seriesNames[collection.id] ?? collection.title,
+        tint: tints[collection.id] ?? "#a3abb0",
         count: `${index + 1}/${collection.prints.length}`,
         lab: known ? lab(known) : [],
         width: known?.width ?? 1500,

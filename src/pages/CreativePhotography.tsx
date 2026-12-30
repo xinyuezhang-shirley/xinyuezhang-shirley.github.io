@@ -36,8 +36,8 @@ export default function CreativePhotography() {
 
   const series = useMemo(
     () =>
-      prints.flatMap(({ series: name }, start) =>
-        name === prints[start - 1]?.series ? [] : [{ name, start }],
+      prints.flatMap(({ series: name, tint }, start) =>
+        name === prints[start - 1]?.series ? [] : [{ name, start, tint }],
       ),
     [prints],
   );

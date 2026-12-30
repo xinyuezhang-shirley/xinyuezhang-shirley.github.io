@@ -4,10 +4,10 @@ import { Footer } from "@/components/layout/Footer";
 import { trackEvent } from "@/lib/analytics";
 import { fetchPublishedArtworks } from "@/lib/studioApi";
 import { animateHall } from "@/work/art/animateHall";
-import { finale, publishedWorks, works, type Work } from "@/work/art/works";
+import { finale, moods, publishedWorks, works, type Work } from "@/work/art/works";
 import "@/work/art/hall.css";
 
-/** A walk through a hall of pictures on glass. See docs/features/art-and-photography.md. */
+/** A walk through five moods. See docs/features/art-and-photography.md. */
 export default function CreativeArt() {
   const root = useRef<HTMLElement>(null);
   const hall = useRef<ReturnType<typeof animateHall>>(null);
@@ -33,6 +33,7 @@ export default function CreativeArt() {
     const animation = animateHall(root.current!, {
       works: [...works, ...published],
       finale,
+      moods,
       onOpen: (index: number) => {
         setOpened(index);
         setShown(index);
