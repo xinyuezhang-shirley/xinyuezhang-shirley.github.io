@@ -35,6 +35,8 @@ await page.addStyleTag({
     .wf-lanyard, .wf-stage > .wf-badge, .wf-buttons, .wf-rings, .wf-stack, .wf-tabs, .wf-turn,
     .wf-cast, .wf-cover--back, .wf-board { display: none !important; }
     .wf-world { transform: none !important; }
+    /* The page moves the stage aside for the menu; the pictures need it dead center. */
+    .wf-stage { transform: translate(-50%, -50%) !important; }
     .wf-half { visibility: hidden !important; }
     .wf-half.picture { visibility: visible !important; }
     .with-board .wf-board--left { display: block !important; visibility: visible !important; z-index: 0 !important; }

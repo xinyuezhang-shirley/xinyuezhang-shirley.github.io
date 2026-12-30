@@ -1,0 +1,124 @@
+.art-hall {
+  position: relative;
+  background: #0f0c08;
+  color: #f2e5c6;
+}
+/* Up close, the picture has the whole view */
+.art-hall .site-header {
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.art-hall:has([data-close="yes"]) .site-header {
+  visibility: hidden;
+  opacity: 0;
+}
+.art-hall__walk {
+  color: var(--ink);
+  position: relative;
+  min-height: 100vh;
+}
+.art-hall__view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* The label under the open piece, placed by animateHall.js */
+.art-hall__label {
+  position: absolute;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
+  pointer-events: none;
+  font:
+    400 18px/1.35 "Bellefair",
+    "Songti SC",
+    "Noto Serif SC",
+    serif;
+
+  &.is-shown {
+    visibility: visible;
+    opacity: 1;
+  }
+  h2 {
+    margin: 0;
+    font:
+      400 27px/1.1 "Italiana",
+      "Songti SC",
+      "Noto Serif SC",
+      serif;
+  }
+  p {
+    margin: 0;
+    max-width: 34em;
+  }
+  p + p {
+    margin-top: 0.5em;
+  }
+}
+
+.art-hall__buttons {
+  position: absolute;
+  left: 4.1%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+
+  button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid currentColor;
+    background: color-mix(in srgb, var(--haze) 82%, transparent);
+    color: inherit;
+    font:
+      400 18px/1 "Bellefair",
+      serif;
+  }
+  button {
+    outline: none;
+  }
+  button:hover {
+    background: var(--haze);
+  }
+  .art-hall__view:not([data-pointer]) & button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.art-hall__flat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 56px 32px;
+  padding: 140px 4.1% 80px;
+
+  h1 {
+    grid-column: 1 / -1;
+    font: 400 64px/1 "Italiana", serif;
+  }
+  h2 {
+    margin: 14px 0 4px;
+    font: 400 26px/1.15 "Italiana", serif;
+  }
+}
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .art-hall__buttons {
+    left: 5%;
+  }
+  /* Ask Shirley makes way for the open picture's buttons */
+  body:has(.art-hall__buttons) .ask-launch {
+    visibility: hidden;
+  }
+}

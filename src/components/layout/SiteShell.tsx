@@ -13,9 +13,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
   // Immersive Ask hides chrome for visitors; owner keeps site nav (Insights)
   const hideChrome = isAskPage && !ownerMode;
   // These pages place their own header and footer inside their artwork
-  const ownChrome = ["/", "/work", "/creative/poetry"].includes(
-    location.pathname.replace(/(.)\/$/, "$1"),
-  );
+  const ownChrome = [
+    "/",
+    "/work",
+    "/creative/art",
+    "/creative/photography",
+    "/creative/poetry",
+  ].includes(location.pathname.replace(/(.)\/$/, "$1"));
   const [askOpen, setAskOpen] = useState(false);
 
   return (

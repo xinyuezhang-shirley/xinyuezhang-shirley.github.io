@@ -1,0 +1,479 @@
+{
+  "art": {
+    "surrender": {
+      "width": 1620,
+      "height": 2160,
+      "ground": "#e7b0b0"
+    },
+    "zion-introduction": {
+      "width": 3800,
+      "height": 2400,
+      "ground": "#100f0e"
+    },
+    "ivan": {
+      "width": 1620,
+      "height": 2160,
+      "ground": "#000000"
+    },
+    "zheng-bei-x-jiang-xiaohai": {
+      "width": 1620,
+      "height": 2160,
+      "ground": "#110f0f"
+    },
+    "fear-me": {
+      "width": 810,
+      "height": 1080,
+      "ground": "#1f1816"
+    },
+    "love-me-hate-me": {
+      "width": 3600,
+      "height": 3600,
+      "ground": "#ffffff"
+    },
+    "describe-what-you-see": {
+      "width": 3600,
+      "height": 3600,
+      "ground": "#959293"
+    },
+    "commission-1": {
+      "width": 1968,
+      "height": 2560,
+      "ground": "#b59fc6"
+    },
+    "commission-2": {
+      "width": 1620,
+      "height": 2160,
+      "ground": "#d9d5d4"
+    },
+    "commission-3": {
+      "width": 1582,
+      "height": 2117,
+      "ground": "#749578"
+    },
+    "commission-4": {
+      "width": 1620,
+      "height": 2160,
+      "ground": "#ca9881"
+    },
+    "mycoto": {
+      "width": 1620,
+      "height": 2025,
+      "ground": "#e8e9eb"
+    },
+    "age-younger": {
+      "width": 768,
+      "height": 1024,
+      "ground": "#080202"
+    },
+    "my-bside": {
+      "width": 2360,
+      "height": 1640,
+      "ground": "#99472e"
+    },
+    "am-i-pretty-now": {
+      "width": 824,
+      "height": 1024,
+      "ground": "#e3dde0"
+    },
+    "two-hundred-fifty": {
+      "width": 711,
+      "height": 1024,
+      "ground": "#ffffff"
+    },
+    "romemok": {
+      "width": 2360,
+      "height": 1640,
+      "ground": "#969696"
+    },
+    "oc-emblems": {
+      "width": 940,
+      "height": 998,
+      "ground": "#33110f"
+    },
+    "ioakun-mycoto-marks": {
+      "width": 718,
+      "height": 714,
+      "ground": "#645c74"
+    },
+    "zion-again": {
+      "width": 711,
+      "height": 1024,
+      "ground": "#000000"
+    },
+    "creep": {
+      "width": 768,
+      "height": 1024,
+      "ground": "#f5f4f0"
+    },
+    "soul-rotting": {
+      "width": 824,
+      "height": 1024,
+      "ground": "#e3dde0"
+    },
+    "empty-empty-empty": {
+      "width": 724,
+      "height": 1024,
+      "ground": "#cad1d5"
+    },
+    "mycoto-shapeshift": {
+      "width": 1024,
+      "height": 711,
+      "ground": "#1b1923"
+    },
+    "ocean-eyes": {
+      "width": 1024,
+      "height": 711,
+      "ground": "#7d7979"
+    },
+    "journey-towards-death": {
+      "width": 1023,
+      "height": 1024,
+      "ground": "#000000"
+    },
+    "li-qi": {
+      "width": 791,
+      "height": 1024,
+      "ground": "#ebccd5"
+    }
+  },
+  "photo": {
+    "portal": {
+      "width": 2400,
+      "height": 3000
+    },
+    "hello": {
+      "width": 3773,
+      "height": 3005,
+      "taken": "2021-09-24",
+      "camera": "iPhone 7 Plus",
+      "f": 2.8,
+      "shutter": "1/1064",
+      "mm": 7,
+      "iso": 20
+    },
+    "coca-cola": {
+      "width": 5100,
+      "height": 3300,
+      "taken": "2021-09-02",
+      "camera": "iPhone 7 Plus",
+      "f": 2.8,
+      "shutter": "1/386",
+      "mm": 7,
+      "iso": 20
+    },
+    "michelle-beach": {
+      "width": 5700,
+      "height": 3900
+    },
+    "shiny-beach": {
+      "width": 3853,
+      "height": 4811
+    },
+    "film-day-06": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-day-05": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-day-04": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-day-03": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-day-video-01": {
+      "width": 1080,
+      "height": 1350
+    },
+    "film-day-video-02": {
+      "width": 1080,
+      "height": 1350
+    },
+    "film-day-02": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-day-01": {
+      "width": 2160,
+      "height": 2700
+    },
+    "film-water-01": {
+      "width": 4095,
+      "height": 2579
+    },
+    "film-water-02": {
+      "width": 5431,
+      "height": 3752
+    },
+    "film-water-03": {
+      "width": 4000,
+      "height": 6000
+    },
+    "film-dusk-01": {
+      "width": 4284,
+      "height": 5712,
+      "taken": "2025-08-05",
+      "camera": "iPhone 16 Pro",
+      "f": 1.8,
+      "shutter": "1/121",
+      "mm": 7,
+      "iso": 125
+    },
+    "cabbage": {
+      "width": 3000,
+      "height": 2400
+    },
+    "pepper": {
+      "width": 2400,
+      "height": 3000
+    },
+    "bok-choy": {
+      "width": 3000,
+      "height": 2400
+    },
+    "cupcake": {
+      "width": 3000,
+      "height": 2400
+    },
+    "characters": {
+      "width": 4032,
+      "height": 3024,
+      "taken": "2023-08-12",
+      "camera": "iPhone 13 Pro Max",
+      "f": 2.8,
+      "shutter": "1/33",
+      "mm": 9,
+      "iso": 200
+    },
+    "dragon-boat": {
+      "width": 348,
+      "height": 272
+    },
+    "raye-02": {
+      "width": 1546,
+      "height": 2747
+    },
+    "raye-06": {
+      "width": 3537,
+      "height": 4716
+    },
+    "raye-01": {
+      "width": 2066,
+      "height": 3672
+    },
+    "raye-03": {
+      "width": 1746,
+      "height": 3104
+    },
+    "raye-04": {
+      "width": 1725,
+      "height": 3071
+    },
+    "raye-05": {
+      "width": 1775,
+      "height": 3185
+    },
+    "red-dancers": {
+      "width": 3000,
+      "height": 2400
+    },
+    "dance-again": {
+      "width": 3508,
+      "height": 2400
+    },
+    "dance-cluster": {
+      "width": 3507,
+      "height": 2400
+    },
+    "dance-leap": {
+      "width": 3000,
+      "height": 2400
+    },
+    "dance-trail": {
+      "width": 2400,
+      "height": 3000
+    },
+    "dance-arc": {
+      "width": 3000,
+      "height": 3000
+    },
+    "pool-jump": {
+      "width": 5679,
+      "height": 3885
+    },
+    "butterfly": {
+      "width": 3000,
+      "height": 2400
+    },
+    "car-blur": {
+      "width": 4001,
+      "height": 3000
+    },
+    "blurry-petals": {
+      "width": 2400,
+      "height": 3001
+    },
+    "train": {
+      "width": 2400,
+      "height": 3000
+    },
+    "texture": {
+      "width": 2400,
+      "height": 3000
+    },
+    "anna": {
+      "width": 2400,
+      "height": 3000
+    },
+    "stanford-11": {
+      "width": 3710,
+      "height": 5565,
+      "taken": "2025-07-29",
+      "camera": "Canon EOS R50",
+      "f": 8.0,
+      "shutter": "1/250",
+      "mm": 45
+    },
+    "stanford-01": {
+      "width": 882,
+      "height": 905,
+      "taken": "2025-05-07",
+      "camera": "Canon EOS R50",
+      "f": 6.3,
+      "shutter": "1/160",
+      "mm": 37,
+      "iso": 100
+    },
+    "stanford-10": {
+      "width": 3427,
+      "height": 5140,
+      "taken": "2025-07-29",
+      "camera": "Canon EOS R50",
+      "f": 6.3,
+      "shutter": "1/160",
+      "mm": 30
+    },
+    "stanford-13": {
+      "width": 4743,
+      "height": 3162,
+      "taken": "2025-07-29",
+      "camera": "Canon EOS R50",
+      "f": 4.5,
+      "shutter": "1/60",
+      "mm": 18
+    },
+    "stanford-04": {
+      "width": 1620,
+      "height": 1080,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 9.0,
+      "shutter": "1/160",
+      "mm": 45,
+      "iso": 100
+    },
+    "stanford-06": {
+      "width": 895,
+      "height": 1337,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 6.3,
+      "shutter": "1/80",
+      "mm": 45,
+      "iso": 125
+    },
+    "stanford-12": {
+      "width": 4563,
+      "height": 3042,
+      "taken": "2025-07-29",
+      "camera": "Canon EOS R50",
+      "f": 8.0,
+      "shutter": "1/250",
+      "mm": 45
+    },
+    "stanford-02": {
+      "width": 877,
+      "height": 922,
+      "taken": "2025-05-07",
+      "camera": "Canon EOS R50",
+      "f": 7.1,
+      "shutter": "1/200",
+      "mm": 45,
+      "iso": 100
+    },
+    "stanford-03": {
+      "width": 1344,
+      "height": 903,
+      "taken": "2025-05-07",
+      "camera": "Canon EOS R50",
+      "f": 5.6,
+      "shutter": "1/125",
+      "mm": 18,
+      "iso": 100
+    },
+    "stanford-05": {
+      "width": 1356,
+      "height": 904,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 10.0,
+      "shutter": "1/200",
+      "mm": 45,
+      "iso": 100
+    },
+    "stanford-07": {
+      "width": 963,
+      "height": 1445,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 8.0,
+      "shutter": "1/125",
+      "mm": 45,
+      "iso": 100
+    },
+    "stanford-08": {
+      "width": 827,
+      "height": 1340,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 7.1,
+      "shutter": "1/100",
+      "mm": 45,
+      "iso": 100
+    },
+    "stanford-09": {
+      "width": 1080,
+      "height": 1620,
+      "taken": "2025-05-14",
+      "camera": "Canon EOS R50",
+      "f": 8.0,
+      "shutter": "1/125",
+      "mm": 45,
+      "iso": 100
+    },
+    "molly": {
+      "width": 3000,
+      "height": 2400
+    },
+    "we-the-people": {
+      "width": 2400,
+      "height": 3000
+    },
+    "portrait-shutter": {
+      "width": 2825,
+      "height": 2825
+    },
+    "deer": {
+      "width": 1500,
+      "height": 1200
+    },
+    "hero-portrait": {
+      "width": 1920,
+      "height": 1080
+    }
+  }
+}
