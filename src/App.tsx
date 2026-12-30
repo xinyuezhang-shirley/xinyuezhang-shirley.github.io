@@ -5,15 +5,13 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import Home from "@/pages/Home";
 import Rooted from "@/pages/Rooted";
 import Work from "@/pages/Work";
-import WorkDetail from "@/pages/WorkDetail";
+import Projects from "@/pages/Projects";
 import MuseLabRoom from "@/pages/MuseLabRoom";
 import EchoRoom from "@/pages/EchoRoom";
 import NommiRoom from "@/pages/NommiRoom";
 import TeslaRoom from "@/pages/TeslaRoom";
 import PwcRoom from "@/pages/PwcRoom";
 import IroncladRoom from "@/pages/IroncladRoom";
-import Research from "@/pages/Research";
-import ResearchDetail from "@/pages/ResearchDetail";
 import DifferRoom from "@/pages/DifferRoom";
 import AirbnbRoom from "@/pages/AirbnbRoom";
 import PoemSongRoom from "@/pages/PoemSongRoom";
@@ -29,13 +27,18 @@ import WritingIndex from "@/pages/WritingIndex";
 import WritingArticle from "@/pages/WritingArticle";
 import WritingEditor from "@/pages/WritingEditor";
 import About from "@/pages/About";
-import Resume from "@/pages/Resume";
 import NotFound from "@/pages/NotFound";
 import AskShirley from "@/pages/AskShirley";
 import AskShirleyAuthor from "@/pages/AskShirleyAuthor";
 import Insights from "@/pages/Insights";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { OwnerSessionProvider } from "@/hooks/useOwnerSession";
+/** Addresses from before Work and Projects were split. */
+function MovedToProjects() {
+  const slug = useLocation().pathname.split("/")[2];
+  return <Navigate to={`/projects/${slug}`} replace />;
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
   return (
@@ -58,7 +61,7 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/work/muselab"
+          path="/projects/muselab"
           element={
             <PageTransition>
               <MuseLabRoom />
@@ -66,7 +69,7 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/work/echo"
+          path="/projects/echo"
           element={
             <PageTransition>
               <EchoRoom />
@@ -74,7 +77,7 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/work/nommi"
+          path="/projects/nommi"
           element={
             <PageTransition>
               <NommiRoom />
@@ -106,31 +109,28 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/work/rooted"
+          path="/projects/rooted"
           element={
             <PageTransition>
               <Rooted />
             </PageTransition>
           }
         />
+        {["muselab", "echo", "nommi", "rooted"].map((slug) => (
+          <Route key={slug} path={`/work/${slug}`} element={<MovedToProjects />} />
+        ))}
+        <Route path="/work/:slug" element={<Navigate to="/work" replace />} />
         <Route
-          path="/work/:slug"
+          path="/projects"
           element={
             <PageTransition>
-              <WorkDetail />
+              <Projects />
             </PageTransition>
           }
         />
+        <Route path="/research" element={<Navigate to="/projects" replace />} />
         <Route
-          path="/research"
-          element={
-            <PageTransition>
-              <Research />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/research/differ"
+          path="/projects/differ"
           element={
             <PageTransition>
               <DifferRoom />
@@ -138,7 +138,7 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/research/airbnb-rating-calibration"
+          path="/projects/airbnb-rating-calibration"
           element={
             <PageTransition>
               <AirbnbRoom />
@@ -146,7 +146,7 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/research/poem-to-song"
+          path="/projects/poem-to-song"
           element={
             <PageTransition>
               <PoemSongRoom />
@@ -154,21 +154,15 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path="/research/pomdp-aid-allocation"
+          path="/projects/pomdp-aid-allocation"
           element={
             <PageTransition>
               <PomdpRoom />
             </PageTransition>
           }
         />
-        <Route
-          path="/research/:slug"
-          element={
-            <PageTransition>
-              <ResearchDetail />
-            </PageTransition>
-          }
-        />
+        <Route path="/research/:slug" element={<MovedToProjects />} />
+        <Route path="/projects/:slug" element={<Navigate to="/projects" replace />} />
         <Route
           path="/creative"
           element={
@@ -258,14 +252,7 @@ function AnimatedRoutes() {
             </PageTransition>
           }
         />
-        <Route
-          path="/resume"
-          element={
-            <PageTransition>
-              <Resume />
-            </PageTransition>
-          }
-        />
+        <Route path="/resume" element={<Navigate to="/work" replace />} />
         <Route path="/ask" element={<AskShirley />} />
         <Route path="/ask-shirley/author" element={<AskShirleyAuthor />} />
         <Route path="/insights" element={<Insights />} />

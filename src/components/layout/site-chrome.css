@@ -57,17 +57,6 @@
     font: 400 clamp(20px, 1.6vw, 26px)/1 var(--cover-pixel);
     letter-spacing: 0;
   }
-  a[href="/resume"] {
-    padding-right: 0.83em;
-  }
-  .resume-arrow {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    width: auto;
-    transform: translateY(-50%);
-    font: normal 0.72em/1 monospace;
-  }
 }
 
 .site-footer {
@@ -161,7 +150,57 @@
   }
 }
 
+/* Work: white on the black desk */
+.site-header--folder {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 8;
+  color: #fff;
+  pointer-events: none;
+
+  a {
+    pointer-events: auto;
+  }
+  nav a > span:first-child {
+    font:
+      600 clamp(12.5px, 1.25vw, 19px)/0 "Figtree",
+      system-ui,
+      sans-serif;
+  }
+  a:hover,
+  nav a[aria-current="page"] > span:first-child {
+    text-decoration: underline #d1f06a 2px;
+    text-underline-offset: 6px;
+  }
+}
+.site-footer--folder {
+  color: #fff;
+
+  h2 > span {
+    font:
+      400 1.05em/0 "Libre Caslon Condensed",
+      serif;
+    letter-spacing: -0.04em;
+  }
+  a > span {
+    font:
+      600 1em/0 "Figtree",
+      system-ui,
+      sans-serif;
+  }
+  a:hover {
+    text-decoration: underline #d1f06a 2px;
+    text-underline-offset: 6px;
+  }
+}
+
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .site-header--folder {
+    position: relative;
+  }
+  .site-header--folder nav a > span:first-child {
+    font-size: clamp(11px, 3.4vw, 15px);
+  }
   .site-header {
     display: block;
     padding: 22px 5%;

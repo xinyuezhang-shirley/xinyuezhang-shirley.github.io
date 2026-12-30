@@ -9,17 +9,18 @@ import { useOwnerSession } from "@/hooks/useOwnerSession";
 export function SiteShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { ownerMode } = useOwnerSession();
-  const isAskPage =
-    location.pathname === "/ask" || location.pathname.startsWith("/ask-shirley");
+  const isAskPage = location.pathname === "/ask" || location.pathname.startsWith("/ask-shirley");
   // Immersive Ask hides chrome for visitors; owner keeps site nav (Insights)
   const hideChrome = isAskPage && !ownerMode;
+  // Home and Work place their own header and footer inside their artwork
+  const ownChrome = ["/", "/work"].includes(location.pathname.replace(/(.)\/$/, "$1"));
   const [askOpen, setAskOpen] = useState(false);
 
   return (
     <div className={`min-h-screen flex flex-col${hideChrome ? " ask-shell--immersive" : ""}`}>
-      {!hideChrome && location.pathname !== "/" && <Nav />}
+      {!hideChrome && !ownChrome && <Nav />}
       <main className="flex-1 w-full">{children}</main>
-      {!hideChrome && !isAskPage && location.pathname !== "/" && <Footer />}
+      {!hideChrome && !isAskPage && !ownChrome && <Footer />}
       <AskShirleyPopup
         open={askOpen}
         onOpen={() => {

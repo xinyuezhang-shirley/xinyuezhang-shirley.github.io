@@ -45,8 +45,8 @@ export default function EchoRoom() {
       <div className="echo-hero">
         <div className="echo-hero__bg" aria-hidden="true" />
         <div className="echo-hero__inner">
-          <Link to="/work" className="echo-back">
-            ← Work
+          <Link to="/projects" className="echo-back">
+            ← Projects
           </Link>
           <p className="echo-eyebrow">Case study · Computational text art</p>
           <h1 className="echo-title">ECHO</h1>
@@ -77,12 +77,7 @@ export default function EchoRoom() {
         </div>
 
         <div className="echo-links">
-          <a
-            className="echo-link"
-            href={LIVE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a className="echo-link" href={LIVE_URL} target="_blank" rel="noopener noreferrer">
             Visit live studio ↗
           </a>
           <a
@@ -144,7 +139,10 @@ export default function EchoRoom() {
             Forms · five afterlives
           </h2>
           <div className="echo-prose">
-            <p>Each form gives language a different kind of afterlife. One is live above; the rest are named so the room does not pretend they are interchangeable screenshots.</p>
+            <p>
+              Each form gives language a different kind of afterlife. One is live above; the rest
+              are named so the room does not pretend they are interchangeable screenshots.
+            </p>
           </div>
           <div className="echo-forms">
             {FORMS.map((form) => (
@@ -154,7 +152,9 @@ export default function EchoRoom() {
               >
                 <h3>
                   {form.name}
-                  <span style={{ color: "var(--muted)", fontSize: "0.75rem", marginLeft: "0.6rem" }}>
+                  <span
+                    style={{ color: "var(--muted)", fontSize: "0.75rem", marginLeft: "0.6rem" }}
+                  >
                     {form.mode}
                   </span>
                 </h3>
@@ -212,10 +212,10 @@ export default function EchoRoom() {
           <h2 id="echo-learn">What I learned · why remember it</h2>
           <div className="echo-prose">
             <p>
-              A force-directed graph of relationships can say something a paragraph can&apos;t —
-              and a portfolio can borrow that conviction without turning every project into a
-              screenshot gallery. Echo taught me that generative systems earn their keep when the
-              computation is legible as feeling: weight, drift, gravity.
+              A force-directed graph of relationships can say something a paragraph can&apos;t — and
+              a portfolio can borrow that conviction without turning every project into a screenshot
+              gallery. Echo taught me that generative systems earn their keep when the computation
+              is legible as feeling: weight, drift, gravity.
             </p>
             <p>
               MuseLab inherits this lineage. Pulse is evidence; Echo&apos;s Constellation is the
@@ -223,12 +223,7 @@ export default function EchoRoom() {
             </p>
           </div>
           <div className="echo-links">
-            <a
-              className="echo-link"
-              href={LIVE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a className="echo-link" href={LIVE_URL} target="_blank" rel="noopener noreferrer">
               Open Echo ↗
             </a>
           </div>

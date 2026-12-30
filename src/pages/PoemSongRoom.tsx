@@ -26,7 +26,8 @@ const STEPS = [
     title: "Five-branch dual encoder",
     body: "Poems and songs each pass through five branches — MPNet, emotion, theme, other semantic, and structural/lexical — so similarity can live in affect and form rather than literal word overlap alone.",
     src: "/media/research/poem-to-song/dual_encoder.png",
-    caption: "Dual-encoder architecture with five modality branches projecting into a shared space.",
+    caption:
+      "Dual-encoder architecture with five modality branches projecting into a shared space.",
   },
   {
     id: "space",
@@ -34,7 +35,8 @@ const STEPS = [
     title: "Shared 128-d embedding space",
     body: "Each branch projects into a shared 128-dimensional space where poems and songs become comparable. Retrieval is nearest-neighbor search in that space.",
     src: "/media/research/poem-to-song/top_n_accuracy.png",
-    caption: "Top-N retrieval accuracy as the shared space is used to rank candidate songs for a poem.",
+    caption:
+      "Top-N retrieval accuracy as the shared space is used to rank candidate songs for a poem.",
   },
   {
     id: "infonce",
@@ -42,7 +44,8 @@ const STEPS = [
     title: "Symmetric InfoNCE training",
     body: "The encoders are trained with symmetric InfoNCE contrastive loss: matched poem–song pairs are pulled together; in-batch negatives are pushed apart. Temperature and batch size matter for stability.",
     src: "/media/research/poem-to-song/weight_strategy_comparison.png",
-    caption: "Weight-strategy comparison across training configurations for the contrastive objective.",
+    caption:
+      "Weight-strategy comparison across training configurations for the contrastive objective.",
   },
   {
     id: "triplets",
@@ -50,7 +53,8 @@ const STEPS = [
     title: "Human triplet judgments",
     body: "Evaluation asks humans: given a poem and two candidate songs, which fits better in tone, structure, and affect? A second annotator’s agreement with the first (~80%) sets the practical ceiling for any model.",
     src: "/media/research/poem-to-song/modality_weight_heatmap.png",
-    caption: "Modality-weight heatmap — which branches the model leans on when matching poems to songs.",
+    caption:
+      "Modality-weight heatmap — which branches the model leans on when matching poems to songs.",
   },
   {
     id: "compare",
@@ -58,7 +62,8 @@ const STEPS = [
     title: "Results vs baseline & ceiling",
     body: "Best feature-aware encoders reach 78–80% agreement with human judgment — matching human-level consistency and beating an MPNet-only cosine baseline (~67%). Models that lean on emotional tone and structure outperform literal overlap.",
     src: "/media/research/poem-to-song/accuracy.png",
-    caption: "Accuracy against human triplets: feature-aware encoders approach the ~80% human ceiling.",
+    caption:
+      "Accuracy against human triplets: feature-aware encoders approach the ~80% human ceiling.",
   },
 ] as const;
 
@@ -71,8 +76,8 @@ export default function PoemSongRoom() {
   return (
     <article className="stan-pub">
       <div className="stan-pub__inner">
-        <Link to="/research" className="stan-pub__back">
-          ← Research
+        <Link to="/projects" className="stan-pub__back">
+          ← Projects
         </Link>
 
         <p className="stan-pub__kicker">CS 229 · Machine Learning · Stanford · Spring 2026</p>
@@ -80,9 +85,7 @@ export default function PoemSongRoom() {
         <p className="stan-pub__subtitle">
           Poem–song similarity lives in affect more than in vocabulary.
         </p>
-        <p className="stan-pub__collaborators">
-          with Cheney Sang &amp; Amelia Sarah Bloom
-        </p>
+        <p className="stan-pub__collaborators">with Cheney Sang &amp; Amelia Sarah Bloom</p>
         <p className="stan-pub__byline">
           <strong>Xinyue (Shirley) Zhang</strong> · CS 229 · Stanford · Spring 2026
         </p>

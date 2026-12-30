@@ -1,6 +1,6 @@
 # shirleyxzhang.com
 
-Personal site for Shirley (Xinyue Zhang): interactive work/research/creative rooms, Thoughts archive, and Ask Shirley.
+Personal site for Shirley (Xinyue Zhang): interactive work/projects/creative rooms, Thoughts archive, and Ask Shirley.
 
 Not a generic portfolio template — see `docs/product-principles.md`.
 

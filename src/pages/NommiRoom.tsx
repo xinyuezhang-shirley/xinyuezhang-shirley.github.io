@@ -126,8 +126,8 @@ export default function NommiRoom() {
       <div className="nommi-world__bg" aria-hidden="true" />
       <div className="nommi-world__inner">
         <header className="nommi-world__hero">
-          <Link to="/work" className="nommi-world__back">
-            ← Work
+          <Link to="/projects" className="nommi-world__back">
+            ← Projects
           </Link>
           <img src="/media/work/nommi/nommi-logo.png" alt="Nommi" className="nommi-world__logo" />
           <p className="nommi-world__eyebrow">CS278 · Stanford · Social computing</p>
@@ -151,7 +151,8 @@ export default function NommiRoom() {
           <div className="nommi-world__phone-slot">
             <NommiPhone scene={scene} />
             <p className="nommi-world__phone-note">
-              Scroll the story — the phone shows real Nommi screens (or the chat that precedes them).
+              Scroll the story — the phone shows real Nommi screens (or the chat that precedes
+              them).
             </p>
           </div>
 
@@ -181,12 +182,12 @@ export default function NommiRoom() {
                 <h2>Trust, reciprocity, moderation</h2>
                 <p>
                   Nommi treats students as authors of local knowledge. Verification and ownership of
-                  edits protect trust; contribution loops make reciprocity visible; community norms —
-                  not scrapers — decide what belongs in the commons.
+                  edits protect trust; contribution loops make reciprocity visible; community norms
+                  — not scrapers — decide what belongs in the commons.
                 </p>
                 <p>
-                  Feed, map, conversation, and save are one post object with many queries — so campus
-                  knowledge can move without losing its place in community memory.
+                  Feed, map, conversation, and save are one post object with many queries — so
+                  campus knowledge can move without losing its place in community memory.
                 </p>
               </div>
             </section>

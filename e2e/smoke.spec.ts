@@ -112,15 +112,97 @@ test.describe("site smoke", () => {
     await stubSessionApi(page);
     await page.goto("/work/systems-signals");
     await expect(page).toHaveURL(/\/work$/);
-    await expect(page.getByRole("heading", { name: "Ironclad" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Work", exact: true })).toBeVisible();
     await expect(page.getByText(/NU Solar/)).toHaveCount(0);
+  });
+
+  test("projects page lists research, and old addresses still arrive", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/resume");
+    await expect(page).toHaveURL(/\/work$/);
+    await page.goto("/research");
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Research", exact: true })).toBeVisible();
+    await expect(page.locator('main a[href^="/projects/"]')).toHaveCount(8);
+    for (const [from, to] of [
+      ["/work/muselab", "/projects/muselab"],
+      ["/research/poem-to-song", "/projects/poem-to-song"],
+    ]) {
+      await page.goto(from);
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      await expect(page.getByRole("link", { name: "← Projects" })).toBeVisible();
+    }
+  });
+
+  test("work folder opens, flips to a job and comes back to it", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "wide screens flip pages");
+    const errors = await attachConsoleGuard(page);
+    await stubSessionApi(page);
+    await page.goto("/work");
+    await page.getByRole("button", { name: "Open the folder" }).click();
+    await expect(page.getByText("Ironclad, Software Engineer II, 1 of 5")).toBeAttached();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText("Ironclad, Software Engineering Intern, 2 of 5")).toBeAttached();
+    await page.getByRole("button", { name: "VortexNet", exact: true }).click();
+    const query = page.getByRole("textbox", { name: "SQL query" });
+    const answer = page.locator(".wf-answer");
+    await expect(answer).toContainText("1 of 5 rows");
+    for (const [sql, reply] of [
+      ["select * from work where started > '2025-05'", "3 of 5 rows"],
+      ["select count(*) from work where title like '%intern'", "count(*) is 4."],
+      ["select * from work where started is null or company in ('Tesla', 'PwC')", "3 of 5 rows"],
+      ["select company from work order by ended desc limit 2;", "2 of 5 rows"],
+      ["select * from jobs", "The table is called work."],
+      ["select * from work where company = Tesla", "Put the value in single quotes"],
+    ]) {
+      await query.fill(sql);
+      await expect(answer).toContainText(reply);
+    }
+    await page.getByRole("button", { name: "PwC", exact: true }).click();
+    await page.getByRole("button", { name: "What was rebuilt?" }).click();
+    await expect(page.locator(".wf-card")).toContainText("Refactored storage");
+    await page.getByRole("link", { name: "See the PwC project" }).click();
+    await expect(page).toHaveURL(/\/work\/pwc$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goBack();
+    await expect(page.getByText("PwC, Software Engineering Intern, 4 of 5")).toBeAttached();
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
+  test("the lanyard is one strap from the top of a tall window", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "desktop only");
+    await stubSessionApi(page);
+    await page.setViewportSize({ width: 951, height: 728 });
+    await page.goto("/work");
+    const strap = page.locator(".wf-lanyard > path").last();
+    await expect(strap).toHaveAttribute("d", /^M\S+ \S+Q\S+ \S+ \S+ [^LQ]+Q[^LQ]+$/);
+    expect(await strap.evaluate((node) => node.getBoundingClientRect().top)).toBeLessThanOrEqual(0);
+  });
+
+  test("work folder reads top to bottom on a phone", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "phones only");
+    await stubSessionApi(page);
+    await page.goto("/work");
+    await expect(page.locator(".wf-company")).toHaveText([
+      "Ironclad",
+      "Ironclad",
+      "VortexNet",
+      "PwC",
+      "Tesla",
+    ]);
+    await page.getByRole("button", { name: "How did it answer?" }).click();
+    await expect(page.locator(".wf-card")).toContainText("supervisor, retrieval");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
   });
 
   test("home navigation aligns and the map opens its project", async ({ page }) => {
     await stubSessionApi(page);
     await page.goto("/");
     const links = page.locator(".aftercurrent header nav a");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveText(["Work", "Projects", "Creative", "Thoughts", "About"]);
     await page.evaluate(() => document.fonts.ready);
     const rows = await links.evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect().top),
@@ -130,14 +212,20 @@ test.describe("site smoke", () => {
     await expect(page.locator("#captions a text").nth(1)).toHaveCSS("font-family", /VT323/);
     await expect(page.locator("#names text")).toHaveCount(5);
     await page.getByRole("link", { name: "Echo", exact: true }).click();
-    await expect(page).toHaveURL(/\/work\/echo$/);
+    await expect(page).toHaveURL(/\/projects\/echo$/);
   });
 
   test("header and footer hold the home page positions on every page", async ({ page }) => {
     await stubSessionApi(page);
     const measure = async (path: string) => {
       await page.goto(path);
-      await expect(page.locator(".site-header nav a")).toHaveCount(6);
+      await expect(page.locator(".site-header nav a")).toHaveText([
+        "Work",
+        "Projects",
+        "Creative",
+        "Thoughts",
+        "About",
+      ]);
       await page.evaluate(() => document.fonts.ready);
       return page.evaluate(() => {
         const bottom =
@@ -160,13 +248,12 @@ test.describe("site smoke", () => {
     expect(home.footer).toHaveLength(4);
     for (const path of [
       "/work",
-      "/work/nommi",
-      "/research",
+      "/projects",
+      "/projects/nommi",
       "/creative",
       "/creative/dreams",
       "/thoughts",
       "/about",
-      "/resume",
     ])
       expect(await measure(path), path).toEqual(home);
   });
@@ -201,7 +288,7 @@ test.describe("site smoke", () => {
   test("open a project room and navigate back", async ({ page }) => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);
-    await page.goto("/work/nommi");
+    await page.goto("/projects/nommi");
     await expect(page.locator("body")).toContainText(/Nommi|nommi/i);
     await page.getByRole("link", { name: "Thoughts", exact: true }).click();
     await expect(page).toHaveURL(/\/thoughts/);
