@@ -74,9 +74,11 @@ export function createStage(canvas, fragment) {
       if (!uniform) continue;
       const value = values[name];
       if (uniform.type === gl.FLOAT) gl.uniform1f(uniform.where, value);
-      else if (uniform.type === gl.INT) gl.uniform1i(uniform.where, value);
+      else if (uniform.type === gl.INT || uniform.type === gl.SAMPLER_2D)
+        gl.uniform1i(uniform.where, value);
       else if (uniform.type === gl.FLOAT_VEC2) gl.uniform2fv(uniform.where, value);
       else if (uniform.type === gl.FLOAT_VEC3) gl.uniform3fv(uniform.where, value);
+      else if (uniform.type === gl.FLOAT_VEC4) gl.uniform4fv(uniform.where, value);
     }
   };
 
@@ -115,6 +117,15 @@ export function createStage(canvas, fragment) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       if (sharper) gl.texParameteri(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, 4);
       return texture;
+    },
+    /** Keep a repeating texture at hand for every drawing, as the sampler `name`. */
+    keep(texture, name) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.activeTexture(gl.TEXTURE0);
+      set({ [name]: 1 });
     },
     /** A texture from an address, or null if it can't be read. */
     async load(src) {

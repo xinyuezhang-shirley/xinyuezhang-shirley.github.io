@@ -59,13 +59,25 @@
     outline: 2px solid #ff8a3c;
     outline-offset: 5px;
   }
-  /* Light sliding over the paper as it turns */
+  /* Film grain in the photo, and the tooth of the paper on its back */
+  > div::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: var(--grain) 0 0 / 340px;
+    opacity: 0.21;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+  /* Light sliding over the paper as it turns and as the pointer moves */
   > div::after {
     content: "";
     position: absolute;
+    z-index: 1;
     inset: 0;
-    background: linear-gradient(105deg, transparent 20%, #fff 50%, transparent 80%);
-    opacity: calc(var(--gleam, 0) * 0.4);
+    background: linear-gradient(105deg, transparent 30%, #fff 50%, transparent 70%) var(--light, 50%) 0 / 260% 100%;
+    opacity: calc(0.1 + var(--gleam, 0) * 0.35);
     pointer-events: none;
   }
 }
@@ -79,6 +91,8 @@
     width: calc(100% - 2 * var(--border));
     height: calc(100% - 2 * var(--border));
     object-fit: cover;
+    /* Ink on paper: no pure black or white */
+    filter: sepia(0.05) contrast(0.93) brightness(1.02);
   }
 }
 .photo-print__back {

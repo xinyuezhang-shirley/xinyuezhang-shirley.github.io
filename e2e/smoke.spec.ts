@@ -209,7 +209,7 @@ test.describe("site smoke", () => {
     await expect(label).toContainText("Surrender");
     await expect(label).toContainText("Digital Art, August 2024");
     await page.keyboard.press("ArrowRight");
-    await expect(label).toContainText("Commission 3");
+    await expect(label).toContainText("Two Hundred Fifty");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Step back" })).toHaveCount(0);
     expect(

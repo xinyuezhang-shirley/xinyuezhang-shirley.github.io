@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { trackEvent } from "@/lib/analytics";
 import { fetchPublishedArtworks } from "@/lib/studioApi";
 import { animateHall } from "@/work/art/animateHall";
-import { finale, moods, publishedWorks, works, type Work } from "@/work/art/works";
+import { publishedWorks, rooms, withPublished, type Work } from "@/work/art/works";
 import "@/work/art/hall.css";
 
-/** A walk through five moods. See docs/features/art-and-photography.md. */
+/** A museum with a room for each mood. See docs/features/art-and-photography.md. */
 export default function CreativeArt() {
   const root = useRef<HTMLElement>(null);
   const hall = useRef<ReturnType<typeof animateHall>>(null);
@@ -16,7 +16,7 @@ export default function CreativeArt() {
   const [opened, setOpened] = useState(-1);
   const [shown, setShown] = useState(0); // keeps the words while the label fades
   const [flat, setFlat] = useState(false);
-  const all = [...works, ...published, finale];
+  const all = useMemo(() => withPublished(published), [published]);
 
   useEffect(() => {
     let left = false;
@@ -31,13 +31,12 @@ export default function CreativeArt() {
 
   useEffect(() => {
     const animation = animateHall(root.current!, {
-      works: [...works, ...published],
-      finale,
-      moods,
+      works: all,
+      rooms,
       onOpen: (index: number) => {
         setOpened(index);
         setShown(index);
-        const { slug } = [...works, ...published, finale][index];
+        const { slug } = all[index];
         trackEvent("photo_opened", { photoId: slug, category: "art", label: slug });
       },
       onClose: () => setOpened(-1),
@@ -49,7 +48,7 @@ export default function CreativeArt() {
       hall.current = null;
       animation.destroy();
     };
-  }, [published]);
+  }, [all]);
 
   const close = useCallback(() => {
     hall.current?.close();

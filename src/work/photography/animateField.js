@@ -4,8 +4,9 @@ import { approach, clamp, createStage, ease, mix, run, smooth } from "@/work/dep
  * The field. Units: the height of the window is 1. Photo n hangs n steps deep; scrolling
  * brings everything closer. Whatever is near the focal plane is sharp, the rest is out of
  * focus. Opening a photo pulls focus to it: it comes out of the field as a real print
- * (an element), and turns over. Behind it all is one photograph's texture, the wet glass from
- * "Portal"; only its color changes, slowly, from one series to the next.
+ * (an element), and turns over. Every photo is printed: real film grain, blacks and whites no
+ * deeper than ink and paper, a white edge, and light that slides over the surface as it moves.
+ * Behind them is plain color, changing slowly from one series to the next.
  */
 const STEP = 0.115; // depth between one photo and the next
 const AHEAD = 34; // photos in view
@@ -14,6 +15,8 @@ const FOCUS = [0.6, 1.55]; // the sharp band, from the camera
 const LENS = 0.9; // the distance at which something is drawn at its own size
 const SIZE = 0.36; // the side of a square with a photo's area, at that distance
 const BLUR = 0.1;
+const GRAIN = "/media/creative/photo/print-grain.webp"; // from one of the photos, see scripts/creative-pictures.py
+const GRAIN_SIZE = 0.36; // of one tile, in the field
 const BORDER = 0.035; // the white edge of a print, for a square one of side 1
 const PER_PHOTO = 120; // px of scrolling
 const FIRST = 1.3; // how far away the first photo starts
@@ -31,6 +34,9 @@ uniform sampler2D uPicture;
 uniform vec2 uRadius;
 uniform float uBias, uAlpha, uLight;
 uniform int uKind;
+uniform sampler2D uGrain;
+uniform vec2 uSize;
+uniform float uSheen;
 uniform vec2 uBorder;
 uniform vec3 uTint;
 out vec4 color;
@@ -40,17 +46,27 @@ float inside(vec2 q, vec2 f) {
   return e.x * e.y;
 }
 vec4 print(vec2 q, float bias) {
+  if (uBorder.x == 0.) return texture(uPicture, q, bias); // the title
   vec2 p = (q - uBorder) / (1. - 2. * uBorder);
   vec2 edge = step(vec2(0.), p) * step(p, vec2(1.));
-  vec4 paper = vec4(.95, .94, .915, 1.);
-  return uBorder.x > 0. && edge.x * edge.y < .5 ? paper : texture(uPicture, clamp(p, 0., 1.), bias);
+  float grain = texture(uGrain, q * uSize / ${GRAIN_SIZE}, bias).r - .5;
+  vec3 c = vec3(.95, .94, .915) + grain * .025;
+  if (edge.x * edge.y > .5) {
+    vec3 ink = texture(uPicture, p, bias).rgb;
+    float l = dot(ink, vec3(.3, .59, .11));
+    // Grain shows most in the middle tones
+    ink += grain * (.07 + .5 * l * (1. - l));
+    c = mix(vec3(.062, .054, .05), vec3(.95, .935, .9), clamp(ink, 0., 1.));
+  }
+  float across = (q.x * .8 + q.y * .6 - uSheen) * 2.6;
+  return vec4(c + .1 * exp(-across * across), 1.);
 }
 void main() {
   if (uKind == 1) {
-    // The texture behind everything, darker towards the edges of the view
-    float gray = texture(uPicture, (at - .5) * uRadius + .5 + uBorder).r;
+    // Plain color, a little darker towards the edges of the view
     vec2 v = at - .5;
-    color = vec4(uTint * pow(gray, 1.15) * (1. - .9 * dot(v, v)) * uLight, 1.);
+    float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+    color = vec4(uTint * (1. - .7 * dot(v, v)) * uLight + noise / 160., 1.);
     return;
   }
   if (uKind == 2) {
@@ -107,7 +123,6 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     return { print, index, w: SIZE * Math.sqrt(ratio), h: SIZE / Math.sqrt(ratio), picture: null, here: 0, x: 0, y: 0, away: 9, blur: 0 };
   });
   const title = { picture: null };
-  const glass = { picture: null };
   const tints = series.map(({ tint }) => [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255));
   const tint = [...tints[0]];
 
@@ -175,6 +190,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     rested = 0;
     const [w, h, border] = handSize(photos[index].print);
     card.style.setProperty("--border", `${border}px`);
+    card.style.setProperty("--grain", `url("${GRAIN}")`);
     card.style.width = `${w}px`;
     card.style.height = `${h}px`;
     // Coming from another print, or from the list: bring its place in the field into focus
@@ -216,6 +232,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       `scale(${scale * (1 + lift * 0.05)}) rotateX(${-pointer.y * 3 * lean}deg) rotateY(${angle + pointer.x * 4 * lean}deg)`;
     card.style.filter = t < 0.6 && photo.blur > 0.001 ? `blur(${photo.blur * card.offsetWidth * (1 - t / 0.6)}px)` : "";
     card.style.setProperty("--gleam", lift.toFixed(3));
+    card.style.setProperty("--light", `${(50 - pointer.x * 30 * lean).toFixed(1)}%`);
     card.style.visibility = "visible";
   }
 
@@ -337,19 +354,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       uTurn: [1, 0],
       uLens: [across, 2 * LENS],
     });
-    if (glass.picture) {
-      // It fills the view, and comes a little closer over the length of the page
-      const zoom = 1.12 - 0.3 * (moved / travel());
-      const wide = 1070 / 950;
-      const fit = aspect > wide ? [1, wide / aspect] : [aspect / wide, 1];
-      stage.draw([0, 0, -LENS], [aspect, 0, 0], [0, 1, 0], {
-        uKind: 1,
-        uRadius: [fit[0] * zoom * 0.88, fit[1] * zoom * 0.88],
-        uBorder: [-drift.x / stage.width / 6, drift.y / stage.height / 6],
-        uTint: tint,
-        uLight: mix(1, 0.45, defocus),
-      }, glass.picture);
-    }
+    stage.draw([0, 0, -LENS], [aspect, 0, 0], [0, 1, 0], { uKind: 1, uTint: tint, uLight: mix(1, 0.6, defocus) });
     const drawAt = (item, picture, alpha, light) => {
       const soft = Math.min(0.14, item.blur + defocus * 0.05);
       const radius = [(soft * SIZE) / item.w, (soft * SIZE) / item.h];
@@ -357,7 +362,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       // The field sways against the pointer by the same number of pixels at every depth
       const sway = item.away / (LENS * stage.height);
       if (item.border) {
-        // Its shadow on the glass, softer the further out of focus
+        // Its shadow, softer the further out of focus
         const wide = 0.05 + soft * SIZE;
         const size = [item.w + 2 * wide, item.h + 2 * wide];
         stage.draw(
@@ -371,7 +376,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
         [item.x + drift.x * sway, item.y - drift.y * sway, -item.away],
         [item.w * (1 + 2 * radius[0]), 0, 0],
         [0, item.h * (1 + 2 * radius[1]), 0],
-        { uKind: 0, uBorder: item.border ?? [0, 0], uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
+        { uKind: 0, uSize: [item.w, item.h], uSheen: 2 - item.away * 1.3 + drift.x * 0.02, uBorder: item.border ?? [0, 0], uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
         picture,
       );
     };
@@ -489,7 +494,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   stage
     .words([{ text: "Photography", font: '154px "Cutive Mono"', x: 5, y: 145 }], 1040, 208)
     .then((picture) => ((title.picture = picture), loaded++));
-  stage.load("/media/creative/photo/wet-glass.webp").then((picture) => ((glass.picture = picture), loaded++));
+  stage.load(GRAIN).then((picture) => picture && (stage.keep(picture, "uGrain"), loaded++));
   let onLost = null;
   canvas.addEventListener("webglcontextlost", () => !signal.aborted && onLost?.(), { signal });
 

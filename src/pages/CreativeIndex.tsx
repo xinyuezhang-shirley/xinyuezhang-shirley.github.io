@@ -10,9 +10,9 @@ const rooms = [
     to: "/creative/art",
     numeral: "I",
     title: "Art",
-    subtitle: "Pictures on glass",
+    subtitle: "A museum in five rooms",
     description:
-      "Digital paintings, original characters and album designs, standing in a hall you walk through.",
+      "Digital paintings, original characters and album designs, in a museum you walk through.",
     meta: [`${works.length + 1} pictures`, "2023 — 2026", "Digital painting"],
   },
   {

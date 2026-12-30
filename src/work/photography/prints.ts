@@ -22,20 +22,20 @@ export interface Print {
   height: number;
 }
 
-/** The color of the wet glass behind each series. Neighbors stay close, so the change is slow. */
+/** The color behind each series. Neighbors stay close, so the change is slow. */
 const tints: Record<string, string> = {
-  "through-glass": "#a3abb0",
-  "salt-light": "#c79c84",
-  "one-roll": "#b98a8c",
-  "shore-light": "#7596b8",
-  "close-looking": "#8d9e8a",
-  "lantern-night": "#b0704f",
-  raye: "#9d5f8c",
-  "bodies-keep-time": "#8a8a96",
-  suspended: "#5f94b5",
-  "city-lines": "#a98c62",
-  stanford: "#c08f58",
-  facing: "#a37f86",
+  "through-glass": "#454a4d",
+  "salt-light": "#5b4234",
+  "one-roll": "#54393a",
+  "shore-light": "#2d4054",
+  "close-looking": "#3c463a",
+  "lantern-night": "#542f1b",
+  raye: "#47233e",
+  "bodies-keep-time": "#3b3b42",
+  suspended: "#224154",
+  "city-lines": "#4e3d24",
+  stanford: "#5a3e1e",
+  facing: "#493439",
 };
 
 /** Names on the film edge, by collection id. */
