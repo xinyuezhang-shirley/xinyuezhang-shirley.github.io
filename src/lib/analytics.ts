@@ -94,12 +94,9 @@ function getSessionId(): { id: string; isNew: boolean } {
     const now = Date.now();
     // Prefer localStorage so closing a tab for a few minutes doesn't mint a new visit.
     const touch = Number(
-      localStorage.getItem(SESSION_TOUCH_KEY) ||
-        sessionStorage.getItem(SESSION_TOUCH_KEY) ||
-        0,
+      localStorage.getItem(SESSION_TOUCH_KEY) || sessionStorage.getItem(SESSION_TOUCH_KEY) || 0,
     );
-    let sid =
-      localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+    let sid = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     let isNew = false;
     if (!sid || now - touch > SESSION_INACTIVITY_MS) {
       sid = randomId("asid");
@@ -131,8 +128,7 @@ function utmMeta(): Meta {
       utmMedium: sp.get("utm_medium") || undefined,
       utmCampaign: sp.get("utm_campaign") || undefined,
       language: navigator.language,
-      screenCategory:
-        window.innerWidth < 640 ? "sm" : window.innerWidth < 1024 ? "md" : "lg",
+      screenCategory: window.innerWidth < 640 ? "sm" : window.innerWidth < 1024 ? "md" : "lg",
     };
   } catch {
     return {};
@@ -255,17 +251,18 @@ function pathnameOnly(path: string): string {
 /** Semantic page-entry signals from the route (no DOM scraping). */
 function emitRouteSemantics(path: string): void {
   const pathname = pathnameOnly(path);
-  if (pathname === "/resume") {
-    trackEvent("resume_opened", { category: "resume" }, path);
-  }
-  const workMatch = pathname.match(/^\/work\/([^/]+)$/);
+  const workMatch = pathname.match(/^\/(?:work|projects)\/([^/]+)$/);
   if (workMatch?.[1]) {
-    trackEvent("project_opened", {
-      projectId: workMatch[1],
-      analyticsId: `project-${workMatch[1]}`,
-      category: "project",
-      label: workMatch[1],
-    }, path);
+    trackEvent(
+      "project_opened",
+      {
+        projectId: workMatch[1],
+        analyticsId: `project-${workMatch[1]}`,
+        category: "project",
+        label: workMatch[1],
+      },
+      path,
+    );
   }
 }
 

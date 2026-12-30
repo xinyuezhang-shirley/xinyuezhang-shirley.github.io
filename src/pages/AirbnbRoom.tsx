@@ -82,8 +82,8 @@ export default function AirbnbRoom() {
   return (
     <article className="stan-pub">
       <div className="stan-pub__inner">
-        <Link to="/research" className="stan-pub__back">
-          ← Research
+        <Link to="/projects" className="stan-pub__back">
+          ← Projects
         </Link>
 
         <p className="stan-pub__kicker">CS 281 · Stanford University · Spring 2026</p>
@@ -112,9 +112,9 @@ export default function AirbnbRoom() {
         <p>
           Prior work shows ratings are inflated and shaped by social context. A global threshold
           like 4.9 looks fair because it is the same number everywhere — but if 4.9 is common in
-          Chicago and rare in Hong Kong, then treating that cutoff as a universal quality bar quietly
-          redistributes opportunity. The project treats that as an empirical claim, measured with
-          Inside Airbnb listings from four markets.
+          Chicago and rare in Hong Kong, then treating that cutoff as a universal quality bar
+          quietly redistributes opportunity. The project treats that as an empirical claim, measured
+          with Inside Airbnb listings from four markets.
         </p>
 
         <h2>Cities &amp; data</h2>
@@ -131,10 +131,10 @@ export default function AirbnbRoom() {
           Five complementary steps move from description to counterfactual ranking: (1) rating
           distributions and ECDFs; (2) threshold pass rates at 4.7–5.0; (3) matched cohorts of
           comparable listings (room type, price, occupancy); (4) OLS with controls for price,
-          capacity, review volume, room type, Superhost status, and property type; (5) review-language
-          style at matched stars and a ranking simulation that swaps raw stars for within-city
-          percentiles. The normalized ranking is not proposed as “correct” — it measures how much
-          calibration matters once it reaches a ranking algorithm.
+          capacity, review volume, room type, Superhost status, and property type; (5)
+          review-language style at matched stars and a ranking simulation that swaps raw stars for
+          within-city percentiles. The normalized ranking is not proposed as “correct” — it measures
+          how much calibration matters once it reaches a ranking algorithm.
         </p>
 
         <h2 id="city-comparator">City comparator</h2>
@@ -151,8 +151,8 @@ export default function AirbnbRoom() {
             Interactive · CityComparator
           </p>
           <p className="stan-instrument__hint">
-            Pass rates below are the share of rated listings at ≥4.9 stars. Chicago ≈ 44.2%, Berlin ≈
-            43.3%, Tokyo ≈ 34.7%, Hong Kong ≈ 31.7%.
+            Pass rates below are the share of rated listings at ≥4.9 stars. Chicago ≈ 44.2%, Berlin
+            ≈ 43.3%, Tokyo ≈ 34.7%, Hong Kong ≈ 31.7%.
           </p>
 
           <div className="stan-city-pick">
@@ -225,7 +225,10 @@ export default function AirbnbRoom() {
             ))}
           </div>
 
-          <figure className="stan-fig" style={{ margin: 0, border: "none", padding: 0, background: "transparent" }}>
+          <figure
+            className="stan-fig"
+            style={{ margin: 0, border: "none", padding: 0, background: "transparent" }}
+          >
             <img src={figure.src} alt={figure.label} />
             <figcaption className="stan-fig__cap">{figure.caption}</figcaption>
           </figure>
@@ -280,18 +283,18 @@ export default function AirbnbRoom() {
 
         <h2>Limitations</h2>
         <p>
-          Inside Airbnb is a scrape of public listings, not Airbnb’s internal ranking logs.
-          Matched cohorts and OLS reduce composition confounds but cannot fully recover the
-          platform’s private ranking features. Review-language measures depend on available text
-          and language detection; cross-city comparisons of style are correlational. The
-          city-normalized ranking is a counterfactual instrument, not a proposed product policy.
+          Inside Airbnb is a scrape of public listings, not Airbnb’s internal ranking logs. Matched
+          cohorts and OLS reduce composition confounds but cannot fully recover the platform’s
+          private ranking features. Review-language measures depend on available text and language
+          detection; cross-city comparisons of style are correlational. The city-normalized ranking
+          is a counterfactual instrument, not a proposed product policy.
         </p>
 
         <h2>Conclusion</h2>
         <p>
-          A metric that looks universal can still be a local dialect wearing a global uniform.
-          Local evaluation norms get embedded into reputation systems, and those norms can
-          translate directly into unequal visibility across markets.
+          A metric that looks universal can still be a local dialect wearing a global uniform. Local
+          evaluation norms get embedded into reputation systems, and those norms can translate
+          directly into unequal visibility across markets.
         </p>
 
         <div className="stan-cta-row">

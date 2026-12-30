@@ -116,6 +116,25 @@ test.describe("site smoke", () => {
     await expect(page.getByText(/NU Solar/)).toHaveCount(0);
   });
 
+  test("projects page lists research, and old addresses still arrive", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/resume");
+    await expect(page).toHaveURL(/\/work$/);
+    await page.goto("/research");
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Research", exact: true })).toBeVisible();
+    await expect(page.locator('main a[href^="/projects/"]')).toHaveCount(8);
+    for (const [from, to] of [
+      ["/work/muselab", "/projects/muselab"],
+      ["/research/poem-to-song", "/projects/poem-to-song"],
+    ]) {
+      await page.goto(from);
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      await expect(page.getByRole("link", { name: "← Projects" })).toBeVisible();
+    }
+  });
+
   test("work folder opens, flips to a job and comes back to it", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "wide screens flip pages");
     const errors = await attachConsoleGuard(page);
@@ -183,7 +202,7 @@ test.describe("site smoke", () => {
     await stubSessionApi(page);
     await page.goto("/");
     const links = page.locator(".aftercurrent header nav a");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveText(["Work", "Projects", "Creative", "Thoughts", "About"]);
     await page.evaluate(() => document.fonts.ready);
     const rows = await links.evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect().top),
@@ -193,14 +212,20 @@ test.describe("site smoke", () => {
     await expect(page.locator("#captions a text").nth(1)).toHaveCSS("font-family", /VT323/);
     await expect(page.locator("#names text")).toHaveCount(5);
     await page.getByRole("link", { name: "Echo", exact: true }).click();
-    await expect(page).toHaveURL(/\/work\/echo$/);
+    await expect(page).toHaveURL(/\/projects\/echo$/);
   });
 
   test("header and footer hold the home page positions on every page", async ({ page }) => {
     await stubSessionApi(page);
     const measure = async (path: string) => {
       await page.goto(path);
-      await expect(page.locator(".site-header nav a")).toHaveCount(6);
+      await expect(page.locator(".site-header nav a")).toHaveText([
+        "Work",
+        "Projects",
+        "Creative",
+        "Thoughts",
+        "About",
+      ]);
       await page.evaluate(() => document.fonts.ready);
       return page.evaluate(() => {
         const bottom =
@@ -223,13 +248,12 @@ test.describe("site smoke", () => {
     expect(home.footer).toHaveLength(4);
     for (const path of [
       "/work",
-      "/work/nommi",
-      "/research",
+      "/projects",
+      "/projects/nommi",
       "/creative",
       "/creative/dreams",
       "/thoughts",
       "/about",
-      "/resume",
     ])
       expect(await measure(path), path).toEqual(home);
   });
@@ -264,7 +288,7 @@ test.describe("site smoke", () => {
   test("open a project room and navigate back", async ({ page }) => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);
-    await page.goto("/work/nommi");
+    await page.goto("/projects/nommi");
     await expect(page.locator("body")).toContainText(/Nommi|nommi/i);
     await page.getByRole("link", { name: "Thoughts", exact: true }).click();
     await expect(page).toHaveURL(/\/thoughts/);

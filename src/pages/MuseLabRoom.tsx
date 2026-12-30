@@ -11,8 +11,8 @@ export default function MuseLabRoom() {
   return (
     <article className="muselab-room">
       <div className="muselab-inner">
-        <Link to="/work" className="muselab-back">
-          ← Work
+        <Link to="/projects" className="muselab-back">
+          ← Projects
         </Link>
 
         <header className="muselab-header">
@@ -27,14 +27,14 @@ export default function MuseLabRoom() {
 
         <div className="muselab-prose">
           <p>
-            I wanted better feedback on my own poetry. Most AI writing tools gave me the same
-            thing: vague praise, generic craft advice, and a chat box that treated a poem like a
-            support ticket. They could count my repetitions. They rarely told me what the draft
-            was <em>about</em>.
+            I wanted better feedback on my own poetry. Most AI writing tools gave me the same thing:
+            vague praise, generic craft advice, and a chat box that treated a poem like a support
+            ticket. They could count my repetitions. They rarely told me what the draft was{" "}
+            <em>about</em>.
           </p>
           <p>
-            MuseLab asks a different question: beneath the surface, what is this text arguing?
-            The answer is not more generated language. It is a workshop dossier — sheets you move
+            MuseLab asks a different question: beneath the surface, what is this text arguing? The
+            answer is not more generated language. It is a workshop dossier — sheets you move
             through at your own pace — grounded in the manuscript&apos;s own words.
           </p>
         </div>
@@ -63,10 +63,10 @@ export default function MuseLabRoom() {
           </h2>
           <div className="muselab-prose" style={{ marginBottom: "1.75rem" }}>
             <p>
-              Hybrid grounding before opinion. Deterministic poetic features and optional classifiers
-              run first — sensors, not judges. Specialist agents read in parallel; synthesis
-              reconciles without averaging disagreement into mush. The UI never pretends a single
-              chat reply is a workshop.
+              Hybrid grounding before opinion. Deterministic poetic features and optional
+              classifiers run first — sensors, not judges. Specialist agents read in parallel;
+              synthesis reconciles without averaging disagreement into mush. The UI never pretends a
+              single chat reply is a workshop.
             </p>
           </div>
           <PipelineFigure />
@@ -126,14 +126,14 @@ export default function MuseLabRoom() {
           <div className="muselab-prose">
             <p>
               A poem is not a thread. Folio tabs — Draft, Pulse, Margins, Paths, References,
-              Revision, Imprint — let the writer pace the reading. Selecting a word on Draft
-              traces it across Pulse and Margins so commentary stays tethered to language, not
-              floating as generic advice.
+              Revision, Imprint — let the writer pace the reading. Selecting a word on Draft traces
+              it across Pulse and Margins so commentary stays tethered to language, not floating as
+              generic advice.
             </p>
             <p>
               Imprint closes with residue, not a CTA. The session ends the way a serious workshop
-              packet ends: with afterimage, not engagement bait. Voice preservation is explicit —
-              no rewrite of the writer&apos;s poem into the model&apos;s voice.
+              packet ends: with afterimage, not engagement bait. Voice preservation is explicit — no
+              rewrite of the writer&apos;s poem into the model&apos;s voice.
             </p>
           </div>
         </section>

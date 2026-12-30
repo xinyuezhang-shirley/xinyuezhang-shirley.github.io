@@ -57,8 +57,8 @@ export const identityChunks: IdentityChunk[] = [
   },
   {
     id: "site-sections",
-    tags: ["portfolio", "site", "work", "resume"],
-    text: "Site sections: Work, Research, Creative, About, Resume. Echo/Nommi/etc. live under Work.",
+    tags: ["portfolio", "site", "work", "projects", "resume"],
+    text: "Site sections: Work, Projects (with research), Creative, Thoughts, About. Echo, Nommi, MuseLab and all research live under Projects.",
   },
 ];
 

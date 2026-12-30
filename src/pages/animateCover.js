@@ -164,11 +164,11 @@ export function animateCover(root, narrow, reducedMotion) {
       );
   });
   const destinations = [
-    "/work/echo",
-    "/research/differ",
-    "/work/nommi",
+    "/projects/echo",
+    "/projects/differ",
+    "/projects/nommi",
     "https://restie.vercel.app",
-    "/work/rooted",
+    "/projects/rooted",
   ];
   const mobileWeb = [
     ["M213 199L289 128", "M390 121L493 160", "M572 175L602 244"],

@@ -9,10 +9,10 @@ A personal exhibition site for Shirley Zhang's work, research, and creative prac
 Public routes include:
 
 - Home
-- Work rooms (MuseLab, Echo, Nommi, Tesla, PwC, Ironclad, and slug detail pages)
-- Research rooms (Differ, Airbnb rating calibration, Poem-to-Song, POMDP, and slug detail pages)
+- Work (`/work`): jobs at Ironclad, VortexNet, PwC and Tesla, with rooms for Ironclad, PwC and Tesla
+- Projects (`/projects`): MuseLab, Echo, Nommi, Restie, Rooted, and research (Differ, Airbnb rating calibration, Poem-to-Song, POMDP)
 - Creative (art, photography, poetry, dreams)
-- About, Resume
+- Thoughts, About
 - Ask Shirley (`/ask` full page + floating popup)
 
 ## Documented design stance (from site content / rooms)

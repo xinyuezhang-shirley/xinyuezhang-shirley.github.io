@@ -10,7 +10,8 @@ const EXPERIMENTS = [
     title: "Belief evolution over time",
     body: "Household stability is hidden state. The agent maintains a belief distribution and updates it from noisy observations as aid decisions unfold.",
     src: "/media/research/pomdp/belief_evolution.png",
-    caption: "Belief trajectories under planning — crisis mass concentrates or dissipates depending on early aid.",
+    caption:
+      "Belief trajectories under planning — crisis mass concentrates or dissipates depending on early aid.",
   },
   {
     id: "policy",
@@ -18,7 +19,8 @@ const EXPERIMENTS = [
     title: "PBVI vs baselines at $50k",
     body: "Point-based value iteration is compared against myopic, greedy, random, and spread-allocation baselines under a shared $50k budget (20 households, 8-family planning view in the figure).",
     src: "/media/research/pomdp/policy_comparison_budget=50k,20H,8F.png",
-    caption: "Policy comparison at budget = $50k: PBVI achieves higher median reward and more stable crisis beliefs.",
+    caption:
+      "Policy comparison at budget = $50k: PBVI achieves higher median reward and more stable crisis beliefs.",
   },
   {
     id: "pbvi-budget",
@@ -42,7 +44,8 @@ const EXPERIMENTS = [
     title: "Food vs housing recovery asymmetry",
     body: "Households sit on two axes — food and housing need, each Crisis / Moderate / Stable. Food responds quickly to aid; housing responds slowly and regresses easily. That asymmetry shapes every belief update.",
     src: "/media/research/pomdp/food_housing_trajectory.png",
-    caption: "Food and housing need trajectories — recovery speeds differ enough to dominate policy structure.",
+    caption:
+      "Food and housing need trajectories — recovery speeds differ enough to dominate policy structure.",
   },
   {
     id: "reward",
@@ -50,7 +53,8 @@ const EXPERIMENTS = [
     title: "Reward and crisis under budget",
     body: "Even optimal planning has limits: when housing recovery is structurally slow, no realistic budget reliably keeps crisis rates down — the bottleneck shifts from the policy to the environment itself.",
     src: "/media/research/pomdp/avg_reward_crisis_budget.png",
-    caption: "Average reward and crisis rates as a function of budget — planning helps until the environment binds.",
+    caption:
+      "Average reward and crisis rates as a function of budget — planning helps until the environment binds.",
   },
 ] as const;
 
@@ -63,8 +67,8 @@ export default function PomdpRoom() {
   return (
     <article className="stan-pub">
       <div className="stan-pub__inner">
-        <Link to="/research" className="stan-pub__back">
-          ← Research
+        <Link to="/projects" className="stan-pub__back">
+          ← Projects
         </Link>
 
         <p className="stan-pub__kicker">
