@@ -198,6 +198,43 @@ test.describe("site smoke", () => {
     ).toBeLessThanOrEqual(0);
   });
 
+  test("a picture in the art hall opens with its words and steps back", async ({ page }) => {
+    const errors = await attachConsoleGuard(page);
+    await stubSessionApi(page);
+    await page.goto("/creative/art");
+    const hall = page.locator(".art-hall__walk");
+    await hall.locator("[data-piece='0']").press("Enter");
+    const label = page.locator(".art-hall__label");
+    await expect(label).toHaveClass(/is-shown/, { timeout: 15_000 });
+    await expect(label).toContainText("Surrender");
+    await expect(label).toContainText("Digital Art, August 2024");
+    await page.keyboard.press("ArrowRight");
+    await expect(label).toContainText("Commission 3");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Step back" })).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
+  test("a photo turns over to its back and goes back in the field", async ({ page }) => {
+    const errors = await attachConsoleGuard(page);
+    await stubSessionApi(page);
+    await page.goto("/creative/photography");
+    await page.locator("[data-photo='51']").press("Enter");
+    const print = page.locator(".photo-print");
+    await expect(print).toContainText("Stanford, 10/13");
+    await expect(print).toContainText("Canon EOS R50");
+    // It turns over by itself once it has arrived
+    await expect(print).toHaveAccessibleName("Turn to the photo", { timeout: 15_000 });
+    await page.keyboard.press("Enter");
+    await expect(print).toHaveAccessibleName("Turn over");
+    await page.keyboard.press("Escape");
+    await expect(print).toHaveCount(0, { timeout: 15_000 });
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
   test("home navigation aligns and the map opens its project", async ({ page }) => {
     await stubSessionApi(page);
     await page.goto("/");
@@ -252,6 +289,8 @@ test.describe("site smoke", () => {
       "/projects/nommi",
       "/creative",
       "/creative/dreams",
+      "/creative/art",
+      "/creative/photography",
       "/thoughts",
       "/about",
     ])
