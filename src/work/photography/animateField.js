@@ -4,9 +4,8 @@ import { approach, clamp, createStage, ease, mix, run, smooth } from "@/work/dep
  * The field. Units: the height of the window is 1. Photo n hangs n steps deep; scrolling
  * brings everything closer. Whatever is near the focal plane is sharp, the rest is out of
  * focus. Opening a photo pulls focus to it: it comes out of the field as a real print
- * (an element), and turns over. Every photo is printed: real film grain, blacks and whites no
- * deeper than ink and paper, a white edge, and light that slides over the surface as it moves.
- * Behind them is plain color, changing slowly from one series to the next.
+ * (an element), and turns over. The photos are shown as they are, with a white edge and nothing
+ * over them. Behind them is plain color, changing slowly from one series to the next.
  */
 const STEP = 0.115; // depth between one photo and the next
 const AHEAD = 34; // photos in view
@@ -15,8 +14,6 @@ const FOCUS = [0.6, 1.55]; // the sharp band, from the camera
 const LENS = 0.9; // the distance at which something is drawn at its own size
 const SIZE = 0.36; // the side of a square with a photo's area, at that distance
 const BLUR = 0.1;
-const GRAIN = "/media/creative/photo/print-grain.webp"; // from one of the photos, see scripts/creative-pictures.py
-const GRAIN_SIZE = 0.36; // of one tile, in the field
 const BORDER = 0.035; // the white edge of a print, for a square one of side 1
 const PER_PHOTO = 120; // px of scrolling
 const FIRST = 1.3; // how far away the first photo starts
@@ -34,9 +31,6 @@ uniform sampler2D uPicture;
 uniform vec2 uRadius;
 uniform float uBias, uAlpha, uLight;
 uniform int uKind;
-uniform sampler2D uGrain;
-uniform vec2 uSize;
-uniform float uSheen;
 uniform vec2 uBorder;
 uniform vec3 uTint;
 out vec4 color;
@@ -46,20 +40,9 @@ float inside(vec2 q, vec2 f) {
   return e.x * e.y;
 }
 vec4 print(vec2 q, float bias) {
-  if (uBorder.x == 0.) return texture(uPicture, q, bias); // the title
   vec2 p = (q - uBorder) / (1. - 2. * uBorder);
   vec2 edge = step(vec2(0.), p) * step(p, vec2(1.));
-  float grain = texture(uGrain, q * uSize / ${GRAIN_SIZE}, bias).r - .5;
-  vec3 c = vec3(.95, .94, .915) + grain * .025;
-  if (edge.x * edge.y > .5) {
-    vec3 ink = texture(uPicture, p, bias).rgb;
-    float l = dot(ink, vec3(.3, .59, .11));
-    // Grain shows most in the middle tones
-    ink += grain * (.07 + .5 * l * (1. - l));
-    c = mix(vec3(.062, .054, .05), vec3(.95, .935, .9), clamp(ink, 0., 1.));
-  }
-  float across = (q.x * .8 + q.y * .6 - uSheen) * 2.6;
-  return vec4(c + .1 * exp(-across * across), 1.);
+  return edge.x * edge.y > .5 ? texture(uPicture, p, bias) : vec4(.95, .94, .915, 1.);
 }
 void main() {
   if (uKind == 1) {
@@ -122,7 +105,6 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     const ratio = print.width / print.height;
     return { print, index, w: SIZE * Math.sqrt(ratio), h: SIZE / Math.sqrt(ratio), picture: null, here: 0, x: 0, y: 0, away: 9, blur: 0 };
   });
-  const title = { picture: null };
   const tints = series.map(({ tint }) => [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255));
   const tint = [...tints[0]];
 
@@ -191,7 +173,6 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     rested = 0;
     const [w, h, border] = handSize(photos[index].print);
     card.style.setProperty("--border", `${border}px`);
-    card.style.setProperty("--grain", `url("${GRAIN}")`);
     card.style.width = `${w}px`;
     card.style.height = `${h}px`;
     // Coming from another print, or from the list: bring its place in the field into focus
@@ -233,26 +214,23 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
       `scale(${scale * (1 + lift * 0.05)}) rotateX(${-pointer.y * 3 * lean}deg) rotateY(${angle + pointer.x * 4 * lean}deg)`;
     card.style.filter = t < 0.6 && photo.blur > 0.001 ? `blur(${photo.blur * card.offsetWidth * (1 - t / 0.6)}px)` : "";
     card.style.setProperty("--gleam", lift.toFixed(3));
-    card.style.setProperty("--light", `${(50 - pointer.x * 30 * lean).toFixed(1)}%`);
     card.style.visibility = "visible";
   }
 
   const pointer = run(view, { signal, frame, resize: arrange });
 
-  const onTitle = () => 1 - smooth(0.5, 3.5, moved);
   function place() {
     for (const photo of photos) {
       photo.away = FIRST + (photo.index - moved) * STEP;
       const soft = Math.max(smooth(FOCUS[1], FAR, photo.away), 1 - smooth(0.15, FOCUS[0], photo.away));
-      // At the top of the page the lens is still on the title
-      photo.blur = Math.max(soft * BLUR, 0.035 * onTitle());
+      photo.blur = soft * BLUR;
     }
   }
   const under = (px, py) => {
     const x = px - stage.width / 2;
     const y = py - stage.height / 2;
     for (const photo of photos) {
-      if (photo.away < 0.34 || photo.away > FAR * 0.9 || !photo.picture) continue;
+      if (photo.away < 0.6 || photo.away > FAR * 0.9 || !photo.picture) continue;
       const box = seen(photo);
       if (Math.abs(x - box.x) < box.w / 2 && Math.abs(y - box.y) < box.h / 2) return photo.index;
     }
@@ -377,24 +355,17 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
         [item.x + drift.x * sway, item.y - drift.y * sway, -item.away],
         [item.w * (1 + 2 * radius[0]), 0, 0],
         [0, item.h * (1 + 2 * radius[1]), 0],
-        { uKind: 0, uSize: [item.w, item.h], uSheen: 2 - item.away * 1.3 + drift.x * 0.02, uBorder: item.border ?? [0, 0], uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
+        { uKind: 0, uBorder: item.border ?? [0, 0], uRadius: radius, uBias: Math.log2(Math.max(1, px * 0.6)), uAlpha: alpha, uLight: light },
         picture,
       );
     };
     for (let i = photos.length - 1; i >= 0; i--) {
       const photo = photos[i];
       if (photo.away > FAR || photo.away < 0.2 || !photo.picture) continue;
-      const alpha = photo.here * (1 - smooth(FAR * 0.78, FAR, photo.away)) * smooth(0.28, 0.75, photo.away);
+      const alpha = photo.here * (1 - smooth(FAR * 0.78, FAR, photo.away)) * smooth(0.5, 0.72, photo.away);
       const lit = hovered < 0 || hovered === i ? 1 : 0.72;
-      if (alpha > 0.002) drawAt(photo, photo.picture, alpha, mix(lit * (1 - 0.4 * onTitle()), 0.32, defocus));
+      if (alpha > 0.002) drawAt(photo, photo.picture, alpha, mix(lit, 0.32, defocus));
       if (focused === i) hovered = i;
-    }
-    // The title hangs in the field too, and passes you like everything else
-    const away = 0.95 - moved * STEP * 0.55;
-    if (title.picture && away > 0.15) {
-      const w = Math.min(0.8, aspect * 0.8);
-      const soft = 1 - smooth(0.2, 0.75, away);
-      drawAt({ x: 0, y: 0, w, h: w * 0.2, away, blur: soft * 0.07 }, title.picture, smooth(0.15, 0.5, away), 1 - defocus * 0.7);
     }
   }
 
@@ -492,10 +463,6 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     { signal },
   );
 
-  stage
-    .words([{ text: "Photography", font: '154px "Cutive Mono"', x: 5, y: 145 }], 1040, 208)
-    .then((picture) => ((title.picture = picture), loaded++));
-  stage.load(GRAIN).then((picture) => picture && (stage.keep(picture, "uGrain"), loaded++));
   let onLost = null;
   canvas.addEventListener("webglcontextlost", () => !signal.aborted && onLost?.(), { signal });
 
