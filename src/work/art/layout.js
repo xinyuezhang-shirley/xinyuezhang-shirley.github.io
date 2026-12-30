@@ -26,7 +26,7 @@ export function layOut(rooms, works, aspect) {
   const fits = ({ x, y, w, h }) =>
     Math.max((Math.abs(x) + w / 2) / (reach * 0.95), (Math.abs(y) + h / 2) / (lens * 0.86));
 
-  const start = narrow ? 3.7 : 3;
+  const start = narrow ? 2.95 : 3;
   const pieces = [];
   const built = [];
   let z = 0; // of the first piece in the room

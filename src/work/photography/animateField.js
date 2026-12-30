@@ -174,7 +174,8 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
   };
   const handSize = ({ width, height }) => {
     const roomX = stage.width * (aspect < 0.9 ? 0.88 : 0.72);
-    const roomY = stage.height * (aspect < 0.9 ? 0.62 : stage.width > 1000 ? 0.7 : 0.6);
+    // On a phone, between the header and the buttons
+    const roomY = aspect < 0.9 ? stage.height - 268 : stage.height * (stage.width > 1000 ? 0.7 : 0.6);
     const scale = Math.min(roomX / width, roomY / height, Math.max(1.5, 420 / width));
     const border = Math.round(Math.sqrt(width * height) * scale * BORDER);
     return [Math.round(width * scale) + 2 * border, Math.round(height * scale) + 2 * border, border];
@@ -228,7 +229,7 @@ export function animateField(root, { prints, series, onOpen, onClosed, onTurn })
     const angle = turned * 180 + (1 - t) * Math.sin(t * Math.PI) * 30;
     const lean = pointer.inside && !reduced ? t * (1 - lift) : 0;
     card.style.transform =
-      `translate(-50%, -50%) translate(${mix(start.x, 0, t)}px, ${mix(start.y, -stage.height * (aspect < 0.9 ? 0.03 : stage.width > 1000 ? 0.05 : 0.08), t)}px) ` +
+      `translate(-50%, -50%) translate(${mix(start.x, 0, t)}px, ${mix(start.y, aspect < 0.9 ? -8 : -stage.height * (stage.width > 1000 ? 0.05 : 0.08), t)}px) ` +
       `scale(${scale * (1 + lift * 0.05)}) rotateX(${-pointer.y * 3 * lean}deg) rotateY(${angle + pointer.x * 4 * lean}deg)`;
     card.style.filter = t < 0.6 && photo.blur > 0.001 ? `blur(${photo.blur * card.offsetWidth * (1 - t / 0.6)}px)` : "";
     card.style.setProperty("--gleam", lift.toFixed(3));

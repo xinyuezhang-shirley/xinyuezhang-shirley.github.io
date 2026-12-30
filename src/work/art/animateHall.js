@@ -125,11 +125,15 @@ export function animateHall(root, { works, rooms, onOpen, onClose }) {
     scrollTop() + clamp(start - piece.z - piece.stop, 0, walkLength()) * PER_UNIT;
 
   // ---- Standing in front of a piece: it fills most of the view, with its label underneath
-  const raise = () => (narrow ? 0.09 : 0.045); // how far above the middle of the view it hangs, for the label's sake
+  // On a phone: px kept free for the header above, and for the label and buttons underneath
+  const ABOVE = 96;
+  const BELOW = 222;
+  // How far above the middle of the view it hangs, for the label's sake
+  const raise = () => (narrow ? (BELOW - ABOVE) / 2 / stage.height : 0.045);
   const poseAt = (piece, close) => {
     const aspect = stage.width / stage.height;
     const away =
-      Math.max(piece.h / (narrow ? 0.54 : 0.66), piece.w / ((narrow ? 0.88 : 0.8) * aspect)) /
+      Math.max(piece.h / (narrow ? Math.max(0.3, 1 - (ABOVE + BELOW) / stage.height) : 0.66), piece.w / ((narrow ? 0.88 : 0.8) * aspect)) /
       (2 * lens);
     if (close)
       return {
@@ -385,9 +389,9 @@ export function animateHall(root, { works, rooms, onOpen, onClose }) {
       const alpha = alphaOf(piece);
       stage.set({ uVeil: opened === piece.index ? 0 : veil });
       if (piece.y - piece.h / 2 < FLOOR + 0.6)
-        stage.draw([piece.x, 2 * FLOOR - piece.y, piece.z], X(piece.w), Y(-piece.h), { uKind: MIRROR, uAlpha: alpha * 0.8 }, piece.picture);
+        stage.draw([piece.x, 2 * FLOOR - piece.y, piece.z], X(piece.w), Y(-piece.h), { uKind: MIRROR, uAlpha: alpha * (opened === piece.index ? 0.8 - veil : 0.8) }, piece.picture);
       stand(piece, alpha, paint);
-      if (piece.words && opened !== piece.index) caption(piece, alpha, paint);
+      if (piece.words && opened !== piece.index) caption(piece, alpha ** 3, paint);
     }
   }
 

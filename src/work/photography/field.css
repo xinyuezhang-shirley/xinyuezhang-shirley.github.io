@@ -191,7 +191,7 @@ body:has(.photo-field) .ask-launch {
   }
   .photo-field__buttons {
     right: 0;
-    bottom: 96px;
+    bottom: 58px;
     left: 0;
     justify-content: center;
     gap: 6px;

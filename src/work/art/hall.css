@@ -116,6 +116,9 @@
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {
   .art-hall__buttons {
     left: 5%;
-    bottom: 84px;
+  }
+  /* Ask Shirley makes way for the open picture's buttons */
+  body:has(.art-hall__buttons) .ask-launch {
+    visibility: hidden;
   }
 }
