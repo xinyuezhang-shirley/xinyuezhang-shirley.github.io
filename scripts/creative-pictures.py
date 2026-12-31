@@ -12,7 +12,7 @@ Copies carry no metadata: only the date and exposure are kept, never the locatio
 import json, re, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public/media/creative"
@@ -73,14 +73,4 @@ if __name__ == "__main__":
         for kind, name, out in pool.map(convert, jobs):
             found[kind][name] = out
     (ROOT / "src/content/pictures.json").write_text(json.dumps(found, indent=2) + "\n")
-    # The grain on every print: real film grain, from an even part of the black and white "Dance again".
-    # Its light and shade is taken out, and its edges are blended so that it repeats without a seam.
-    film = Image.open(ROOT / "public/photography/Zhang_danceAgain-min.jpg").convert("L").crop((1498, 0, 2138, 640))
-    even = ImageChops.subtract(film, film.filter(ImageFilter.GaussianBlur(9)), 1, 128).crop((32, 32, 608, 608))
-    ramp = Image.linear_gradient("L").resize((512, 64))
-    even.paste(even.crop((0, 512, 576, 576)), (0, 0), ImageOps.invert(ramp.resize((576, 64))))
-    even.paste(even.crop((512, 0, 576, 576)), (0, 0), ImageOps.invert(ramp.resize((576, 64)).transpose(Image.ROTATE_90)))
-    grain = even.crop((0, 0, 512, 512))
-    spread = ImageStat.Stat(grain).stddev[0]
-    grain.point(lambda v: 128 + (v - 128) * 34 / spread).save(OUT / "photo/print-grain.webp", quality=80, method=6)
     print(len(found["art"]), "artworks,", len(found["photo"]), "photographs", file=sys.stderr)

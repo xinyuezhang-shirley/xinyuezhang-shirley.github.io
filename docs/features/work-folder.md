@@ -1,6 +1,8 @@
 # Work page folder
 
-`/work` is a gray folder on a black desk. Scrolling turns it sideways, opens it, and flips one spread per job while a badge slides down the spine and changes title. Narrow screens (the site's usual phone rule) get the same binders stacked upright, scrolling normally.
+`/work` is a gray folder on a black desk. On wide screens, scrolling turns it sideways, opens it, and flips one spread per job while a badge slides down the spine and changes title.
+
+On phones the cover badge swings from its clip and can be dragged sideways. One centered notebook has no side tabs: each job pairs two equal-width pages above and below the rings. Scrolling triggers a complete turn in either direction, so an interrupted swipe cannot leave a sheet over the company name. The binding stays fixed. On short screens only the description can scroll, not the heading. Reduced motion swaps spreads without rotation. Mobile turns use the live pages, not the desktop snapshots.
 
 ## Files (`src/work/folder`)
 
