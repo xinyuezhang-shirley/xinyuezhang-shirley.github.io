@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { trackEvent } from "@/lib/analytics";
@@ -7,8 +8,20 @@ import { animateHall } from "@/work/art/animateHall";
 import { publishedWorks, rooms, withPublished, type Work } from "@/work/art/works";
 import "@/work/art/hall.css";
 
-/** A museum with a room for each mood. See docs/features/art-and-photography.md. */
+const Familiar = lazy(() => import("@/work/art/familiar/Familiar"));
+
 export default function CreativeArt() {
+  const [params] = useSearchParams();
+  if (params.get("view") === "archive") return <Museum />;
+  const room = params.get("room") ?? "familiar";
+  return (
+    <Suspense fallback={null}>
+      <Familiar key={room} initial={room} />
+    </Suspense>
+  );
+}
+
+function Museum() {
   const root = useRef<HTMLElement>(null);
   const hall = useRef<ReturnType<typeof animateHall>>(null);
   const closeButton = useRef<HTMLButtonElement>(null);

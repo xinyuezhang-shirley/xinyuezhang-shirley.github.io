@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { works } from "@/work/art/works";
+import { collection } from "@/work/art/familiar/scene";
 import { poems } from "@/content/creative";
 import { photoCollections } from "@/work/photography/collections";
 import { dreamsCatalog } from "@/work/dreams/loadCatalog";
@@ -10,10 +10,10 @@ const rooms = [
     to: "/creative/art",
     numeral: "I",
     title: "Art",
-    subtitle: "A museum in five rooms",
+    subtitle: "A museum in four rooms",
     description:
       "Digital paintings, original characters and album designs, in a museum you walk through.",
-    meta: [`${works.length + 1} pictures`, "2023 — 2026", "Digital painting"],
+    meta: [`${collection.length} pictures`, "2023 — 2026", "Digital painting"],
   },
   {
     to: "/creative/photography",

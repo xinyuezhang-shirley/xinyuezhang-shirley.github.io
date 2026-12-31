@@ -290,10 +290,201 @@ test.describe("site smoke", () => {
     }
   });
 
+  test("The Familiar keeps the walk in place while inspecting originals", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/creative/art");
+    await expect(page.locator(".familiar-print")).toHaveCount(26);
+    await page.getByRole("button", { name: "Walk forward" }).click();
+    const print = page.getByRole("button", { name: "Open Two Hundred Fifty" });
+    await expect(print).toBeInViewport({ ratio: 0.99 });
+    const position = await page.evaluate(() => scrollY);
+    expect(position).toBeGreaterThan(0);
+    await print.click();
+    const viewer = page.getByRole("dialog");
+    await expect(viewer).toHaveAccessibleName("Two Hundred Fifty");
+    await expect(viewer.locator('img[src="/art/two-hundred-fifty.png"]')).toBeVisible();
+    await viewer.getByRole("button", { name: "Zoom in" }).click();
+    await expect(viewer.locator(".familiar-field")).toHaveAttribute("data-zoomed", "true");
+    await page.keyboard.press("0");
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer).toHaveAccessibleName("Li Qi");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
+    await page.getByRole("button", { name: "Index", exact: true }).click();
+    await expect(page.locator(".familiar-entry")).toHaveCount(7);
+    await page.getByRole("button", { name: "Walk through the room" }).click();
+    await expect(page.getByRole("button", { name: "Open Surrender" })).toBeInViewport();
+  });
+
+  test("The Familiar frames each portrait at a walkable stop", async ({ page }) => {
+    test.setTimeout(60000);
+    await stubSessionApi(page);
+    await page.goto("/creative/art?room=familiar");
+    const tour = page.locator(".familiar-tour");
+    const prints = tour.locator(".familiar-print");
+    await expect(prints).toHaveCount(26);
+    for (let index = 0; index < 7; index++) {
+      await tour.evaluate((element, stop) => {
+        const view = element.querySelector(".familiar-view")!;
+        const stride = (element.clientHeight - view.clientHeight) / 25;
+        window.scrollTo({
+          top: element.getBoundingClientRect().top + scrollY + stop * stride,
+          behavior: "instant",
+        });
+      }, index);
+      const print = prints.nth(index);
+      await expect
+        .poll(
+          () =>
+            print.evaluate((element, stop) => {
+              const rect = element.getBoundingClientRect();
+              const center = rect.left + rect.width / 2;
+              return (
+                rect.height >= innerHeight * (stop === 0 ? 0.44 : 0.5) &&
+                rect.top > 0 &&
+                rect.bottom < innerHeight * 0.85 &&
+                rect.left > 0 &&
+                rect.right < innerWidth &&
+                (stop === 0 || Math.abs(center - innerWidth / 2) < 2) &&
+                document.elementFromPoint(center, rect.top + rect.height / 2) === element
+              );
+            }, index),
+          { timeout: 10000, message: "Framing portrait " + (index + 1) },
+        )
+        .toBe(true);
+      await expect(print).toHaveAccessibleName(
+        "Open " + (await tour.locator(".familiar-caption span").innerText()),
+      );
+    }
+  });
+
+  test("The Familiar offers all seven works without camera motion", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/creative/art?room=familiar");
+    await expect(page.locator(".familiar-entry")).toHaveCount(7);
+    await expect(page.locator(".familiar canvas")).toHaveCount(0);
+    await page.locator(".familiar-entry").last().press("Enter");
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("Commission 4");
+    await page.getByRole("button", { name: "Step back" }).click();
+    await expect(page.locator(".familiar-entry").last()).toBeFocused();
+  });
+
+  test("exhibition index includes art published from the studio", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.route("**/api/content/artworks", (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              slug: "studio-test",
+              title: "Studio test",
+              image_url: "https://example.org/art.webp",
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("https://example.org/art.webp", (route) =>
+      route.fulfill({ path: "public/favicon.png" }),
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/creative/art");
+    await page.getByRole("button", { name: "Open Studio test" }).click();
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("Studio test");
+  });
+
+  test("exhibition index reaches every room and its originals without motion", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/creative/art?room=fascination");
+    const names = new Set<string>();
+    for (const [room, count] of [
+      ["Fascination", 8],
+      ["Self", 7],
+      ["Divine", 4],
+      ["Familiar", 7],
+    ] as const) {
+      await page.getByRole("button", { name: new RegExp("The " + room + "$") }).click();
+      const entries = page.locator(".familiar-entry");
+      await expect(entries).toHaveCount(count);
+      for (const name of await entries.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("aria-label")!),
+      ))
+        names.add(name);
+      await entries.last().click();
+      const viewer = page.getByRole("dialog");
+      await expect(viewer).toHaveAccessibleName(
+        (await entries.last().getAttribute("aria-label"))!.slice(5),
+      );
+      await expect
+        .poll(() =>
+          viewer
+            .locator('img[src^="/art/"]')
+            .evaluate((node) => (node as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      await page.keyboard.press("Escape");
+    }
+    expect(names.size).toBe(26);
+  });
+
+  test("exhibition skips intervening turns on a long scroll", async ({ page }) => {
+    await stubSessionApi(page);
+    await page.goto("/creative/art?room=familiar");
+    await expect(page.getByRole("button", { name: "Open Surrender" })).toBeInViewport();
+    const caption = page.locator(".familiar-caption span");
+    const visited = await caption.evaluateHandle((element) => {
+      const names: string[] = [];
+      new MutationObserver(() => names.push(element.textContent!)).observe(element, {
+        characterData: true,
+        subtree: true,
+        childList: true,
+      });
+      return names;
+    });
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+    );
+    await expect(caption).toHaveText("Zion, Again");
+    await expect(page.locator(".familiar-dissolve")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(caption).toHaveText("Surrender");
+    await expect(page.locator(".familiar-dissolve")).toHaveCount(0);
+    expect(await visited.jsonValue()).toEqual(["Zion, Again", "Surrender"]);
+  });
+
+  test("exhibition walks between rooms and ends at Zion, Again", async ({ page }) => {
+    test.setTimeout(60000);
+    await stubSessionApi(page);
+    await page.goto("/creative/art?room=divine");
+    const caption = page.locator(".familiar-caption span");
+    await expect(caption).toHaveText("Fear Me");
+    await expect(page.getByRole("button", { name: "Open Fear Me" })).toBeInViewport();
+    await page.getByRole("button", { name: "Walk back" }).click();
+    await expect(caption).toHaveText("Hold Me. Haunt Me.");
+    await page.getByRole("button", { name: "The Divine", exact: true }).click();
+    await expect(caption).toHaveText("Fear Me");
+    for (const title of ["A Journey Towards Death", "Zion — Introduction", "Zion, Again"]) {
+      await page.getByRole("button", { name: "Walk forward" }).click();
+      await expect(caption).toHaveText(title, { timeout: 10000 });
+      await expect(page.getByRole("button", { name: "Open " + title })).toBeInViewport({
+        ratio: 0.99,
+        timeout: 10000,
+      });
+    }
+    await page.getByRole("button", { name: "Open Zion, Again" }).click();
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("Zion, Again");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "All rooms", exact: true }).click();
+    await expect(page.locator(".familiar-rooms button")).toHaveCount(4);
+  });
+
   test("a picture in the art hall opens with its words and steps back", async ({ page }) => {
     const errors = await attachConsoleGuard(page);
     await stubSessionApi(page);
-    await page.goto("/creative/art");
+    await page.goto("/creative/art?view=archive");
     const hall = page.locator(".art-hall__walk");
     await hall.locator("[data-piece='0']").press("Enter");
     const label = page.locator(".art-hall__label");

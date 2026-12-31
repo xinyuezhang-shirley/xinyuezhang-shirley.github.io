@@ -14,6 +14,7 @@ export interface Work {
   alt: string;
   /** In the hall */
   small: string;
+  original: string;
   /** Up close */
   large: string;
   ratio: number;
@@ -134,6 +135,7 @@ export const works = rooms.flatMap(({ pieces }, room) =>
       text: text ?? art.description,
       alt: `${art.title}. ${text ?? art.description}`,
       small: file(slug, "-s"),
+      original: art.image,
       large: file(slug),
       ratio: width / height,
       room,
@@ -168,6 +170,7 @@ export const publishedWorks = (items: Published): Work[] =>
         text: item.description || "",
         alt: item.title || "Untitled",
         small: item.image_url!,
+        original: item.image_url!,
         large: item.image_url!,
         ratio: item.width && item.height ? item.width / item.height : 3 / 4,
         room: 0,
