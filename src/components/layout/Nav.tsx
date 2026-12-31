@@ -14,7 +14,7 @@ const links = [
 export function Nav({
   theme = "paper",
 }: {
-  theme?: "cover" | "paper" | "folder" | "hall" | "lens";
+  theme?: "cover" | "paper" | "folder" | "hall" | "lens" | "zine";
 }) {
   const { ownerMode } = useOwnerSession();
   const items = ownerMode ? [...links, ["Insights", "/insights"]] : links;
